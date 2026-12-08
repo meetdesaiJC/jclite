@@ -28,8 +28,11 @@ import { Tooltip, TooltipTrigger } from "@/components/Tooltip";
  * parse which license unlocks which feature from a tooltip.
  */
 export const LICENSE_LOCK_REASON = "Not available with your license";
-export const LICENSE_LOCK_HINT =
-  "This action isn’t included in your current license. Contact your admin for access.";
+/**
+ * Only the way forward: the reason above already says it's the license, so
+ * repeating "isn't included in your license" here just says it twice.
+ */
+export const LICENSE_LOCK_HINT = "Contact your admin for access.";
 
 /**
  * A lock on one control. Usually empty — `{}` means "locked, with the default
