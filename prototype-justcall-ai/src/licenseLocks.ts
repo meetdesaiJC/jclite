@@ -4,9 +4,9 @@ import type { Lock } from "@/components/LockedControl";
  * What the non-calling licenses can't do, in one place. Every screen asks
  * here rather than deciding for itself, so the rule stays one rule: a blocked
  * entry point stays visible, muted, and shows "Not available with your
- * license / This action isn’t included in your current license. Contact your
- * admin for access." on hover / focus / tap (LockedControl's defaults) — or,
- * in the JustCall mobile app, as an error toast on tap.
+ * license / Contact your admin for access." on hover / focus / tap
+ * (LockedControl's defaults) — or, in the JustCall mobile app, as an error
+ * toast on tap.
  *
  * Locks are on actions, never on pages. View-only is read access: someone
  * with it should still be able to open AI Voice Agent, Salesfloor or the

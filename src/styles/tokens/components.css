@@ -171,9 +171,10 @@
 
   /* ---------------------------------------------------------------- */
   /* WEB HAND-OFF ILLUSTRATION TOKENS                                  */
-  /* The phone-to-browser drawing on the "continue on the web" refusal. */
-  /* Indigo rather than brand blue for the line work, so the one brand  */
-  /* mark in it — the globe — is what the eye lands on.                 */
+  /* The app-to-browser drawing on the "continue on the web" refusal,  */
+  /* in the desktop app's blue. Indigo rather than brand blue for the  */
+  /* line work, so the one brand mark in it — the globe — is what the  */
+  /* eye lands on. Sales Dialer's slate set lives with its own tokens.  */
   /* ---------------------------------------------------------------- */
   --color-handoff-wash: var(--color-indigo-50);
   --color-handoff-panel: var(--color-indigo-25);
@@ -249,6 +250,13 @@
   /* ---------------------------------------------------------------- */
   /* The Login pill and focus rings on its sign-in screen. */
   --color-sales-dialer-bar: var(--color-gray-700);
+  /* The phone-to-browser drawing on its "continue on the web" refusal,
+     on the same slate scale. The one solid mark in it — the globe — takes
+     the Login pill's colour, so it lands where the app's own accent does. */
+  --color-sales-dialer-handoff-wash: var(--color-gray-100);
+  --color-sales-dialer-handoff-panel: var(--color-gray-200);
+  --color-sales-dialer-handoff-shadow: var(--color-gray-200);
+  --color-sales-dialer-handoff-outline: var(--color-gray-300);
 
   /* Typography */
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
