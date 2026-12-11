@@ -1,0 +1,288 @@
+[
+  {
+    "pr": 25,
+    "title": "Unify the sign-in block drawing and shorten the lock hint",
+    "branch": "feat/login-block-modal",
+    "sha": "dba899b750bc32ae419349dbd714eaf6405d8110",
+    "mergedAt": "2026-12-08T13:28:23+05:30",
+    "commits": [
+      "Drop the repeated sentence from the license-lock hint",
+      "Use one web hand-off drawing on every sign-in block"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 24,
+    "title": "Finish the sign-in block: copy, close cross, desktop globe, smoother sheet",
+    "branch": "feat/login-block-modal",
+    "sha": "67edcedab949993029ee59d610aaedcc8d28d463",
+    "mergedAt": "2026-11-26T15:02:24+05:30",
+    "commits": [
+      "Soften the Sales Dialer refusal sheet and stop it hijacking .phone-sheet",
+      "Close the sign-in block with a cross and give desktop its globe",
+      "Reword the sign-in block and drop the sheet's close cross"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 23,
+    "title": "Settle the sign-in block on a modal and a full-page sheet",
+    "branch": "feat/login-block-modal",
+    "sha": "ace8e67cc5ecd83a41f3148cb0017dff9c4d4b7e",
+    "mergedAt": "2026-11-26T14:29:50+05:30",
+    "commits": [
+      "Settle the sign-in block on a modal and a full-page sheet"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 22,
+    "title": "Add a modal option for the desktop and Sales Dialer sign-in block",
+    "branch": "feat/login-block-modal",
+    "sha": "921c77926240f84e24ec7f86b387201ae7f1a44a",
+    "mergedAt": "2026-11-26T13:55:30+05:30",
+    "commits": [
+      "Add a modal option for the desktop and Sales Dialer sign-in block"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 21,
+    "title": "Block Lite and View-only at desktop and Sales Dialer sign-in",
+    "branch": "feat/desktop-login-block",
+    "sha": "f735b496ad2fa382388f6834d32b8841b81445e8",
+    "mergedAt": "2026-11-24T18:24:17+05:30",
+    "commits": [
+      "Block Lite and View-only at desktop and Sales Dialer sign-in"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 20,
+    "title": "Name the launcher's mobile card JustCall mobile app",
+    "branch": "copy/launcher-justcall-mobile-app",
+    "sha": "afda79557b53fc055fa43c1014bd4abb1db35c6c",
+    "mergedAt": "2026-11-24T17:13:25+05:30",
+    "commits": [
+      "Name the launcher's mobile card JustCall mobile app"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 19,
+    "title": "Put the Desktop app card above Mobile app on the launcher",
+    "branch": "ui/launcher-desktop-before-mobile",
+    "sha": "46f9b4b4abee3c7df9a744231445406e175a7e50",
+    "mergedAt": "2026-11-24T17:04:20+05:30",
+    "commits": [
+      "Put the Desktop app card above Mobile app on the launcher"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 18,
+    "title": "Let Lite edit contacts in the desktop and mobile apps",
+    "branch": "fix/desktop-lite-edit-contact",
+    "sha": "d46cd2c6c2ec829654d0814eb63ee042b28adb4e",
+    "mergedAt": "2026-11-24T14:49:21+05:30",
+    "commits": [
+      "Let Lite edit contacts in the mobile app",
+      "Let Lite edit contacts in the desktop app"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 17,
+    "title": "Inbox: product selection bar, Buy More locked for View-only",
+    "branch": "ui/inbox-selection-bar",
+    "sha": "787832e87025d21d0b1da2478b38c7b0e473cf60",
+    "mergedAt": "2026-11-24T14:45:08+05:30",
+    "commits": [
+      "Give the inbox its own selection bar and lock Buy More for View-only"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 16,
+    "title": "JC Lite: launcher grouping and license-role dates",
+    "branch": "fix/jc-lite-launcher-roles-dates",
+    "sha": "54e435a07f71c84c348d6520f9ce046a50706a8c",
+    "mergedAt": "2026-11-24T13:12:26+05:30",
+    "commits": [
+      "Date the license roles like the other built-ins",
+      "Put launcher's admin and license-experience groups side by side"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 15,
+    "title": "Add Roles page, Sales Dialer mobile app and no-actions locks",
+    "branch": "feat/license-roles-sales-dialer",
+    "sha": "418479cbaac96b92643f29948720f5c1a686a83b",
+    "mergedAt": "2026-11-24T12:12:23+05:30",
+    "commits": [
+      "Open tooltips on tap only in the mobile prototypes",
+      "Keep tooltips inside the phone frame in the mobile prototypes",
+      "Add Roles page, Sales Dialer mobile app and no-actions locks"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 14,
+    "title": "Add desktop, mobile and AI Voice Agent license experiences",
+    "branch": "feat/license-desktop-mobile-aiva",
+    "sha": "8123fcfd4f5b6ce3770c79f2371dabc584c3f2cf",
+    "mergedAt": "2026-11-23T17:44:37+05:30",
+    "commits": [
+      "Add desktop, mobile and AI Voice Agent license experiences"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 13,
+    "title": "Disable bulk selection instead of hiding it for locked licenses",
+    "branch": "ui/license-locked-selection",
+    "sha": "d37e2f65263c399062aacbb4c925eb3ca8b9a9c8",
+    "mergedAt": "2026-11-23T12:02:35+05:30",
+    "commits": [
+      "Disable bulk selection instead of hiding it for locked licenses"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 12,
+    "title": "Hide bulk selection where a license can't act on it",
+    "branch": "ui/license-bulk-selection",
+    "sha": "c564dfdb795d1671b12aa2fedd77cbb16c1f7893",
+    "mergedAt": "2026-11-20T17:50:40+05:30",
+    "commits": [
+      "Hide bulk selection where a license can't act on it"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 11,
+    "title": "Update launcher title and View-only card copy",
+    "branch": "copy/non-calling-licenses-title",
+    "sha": "08fbfb31d1c7386203ff34afdc4b405c3218f0d7",
+    "mergedAt": "2026-11-20T16:36:08+05:30",
+    "commits": [
+      "Update launcher title and View-only card copy"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 9,
+    "title": "Show \"licenses left\" in blue-grey to match the Figma tag",
+    "branch": "ui/license-tag-blue-grey",
+    "sha": "d5df7bc259a391bb5eba9352a048e241ebb7d8a3",
+    "mergedAt": "2026-11-20T15:01:16+05:30",
+    "commits": [
+      "Show \"licenses left\" in blue-grey to match the Figma tag"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 10,
+    "title": "Tighten license copy and match the license card to the existing one",
+    "branch": "ui/license-copy-and-card-styling",
+    "sha": "00add7ac7d4fa53b215ac5497be6139e20602319",
+    "mergedAt": "2026-11-20T15:01:05+05:30",
+    "commits": [
+      "Tighten license copy and match the license card to the existing one"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 8,
+    "title": "Open SMS Inbox from the header's messages icon",
+    "branch": "ui/header-sms-inbox-link",
+    "sha": "1da64e95177c8d025970307a9b6730ba117c1291",
+    "mergedAt": "2026-11-20T12:59:25+05:30",
+    "commits": [
+      "Open SMS Inbox from the header's messages icon"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 7,
+    "title": "Keep Plan details bullets on the first line when a charge wraps",
+    "branch": "ui/plan-details-bullet-align",
+    "sha": "61ddfef4cabf38536175dafe7215ae9a7120e895",
+    "mergedAt": "2026-11-20T11:52:01+05:30",
+    "commits": [
+      "Keep Plan details bullets on the first line when a charge wraps"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 6,
+    "title": "Show wire transfer on Billing, align license counts, brighten tooltip links",
+    "branch": "ui/reload-returns-to-launcher",
+    "sha": "b124a166ecabe17fefae260ae8d3f77eeee86919",
+    "mergedAt": "2026-11-20T11:42:23+05:30",
+    "commits": [
+      "Show wire transfer on Billing, align license counts, brighten tooltip links"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 5,
+    "title": "Send a reload back to the launcher instead of the open prototype",
+    "branch": "ui/reload-returns-to-launcher",
+    "sha": "717985290862225b611c50157d99804d9e604ed5",
+    "mergedAt": "2026-11-19T18:40:29+05:30",
+    "commits": [
+      "Send a reload back to the launcher instead of the open prototype"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 4,
+    "title": "Point Lite / View-only access to the contract, add Custom Contract tag",
+    "branch": "ui/fixed-license-copy-and-billing-contract",
+    "sha": "c85c78759f5e6ee8db12aaae097f677767ad5df4",
+    "mergedAt": "2026-11-19T18:34:22+05:30",
+    "commits": [
+      "Drop the Licenses tooltip's title; show its line in white",
+      "Hand the CSM's email wherever we say \"contact your CSM\"; drop Billing's cancel and change-plan cards",
+      "Point Lite / View-only access to the contract, add Custom Contract tag"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 3,
+    "title": "Lock license-blocked actions and align them with the permissions sheet",
+    "branch": "ui/license-locked-controls",
+    "sha": "e857526a1aea17c4481105d08af3fd3e1678c950",
+    "mergedAt": "2026-11-19T16:58:52+05:30",
+    "commits": [
+      "Align Lite / View-only locks with the permissions sheet"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 2,
+    "title": "Lock license-blocked actions across the Lite / View-only prototype",
+    "branch": "ui/license-locked-controls",
+    "sha": "77c4e244a4ea1716aaab8bb006469d1aa96719bb",
+    "mergedAt": "2026-11-19T15:30:29+05:30",
+    "commits": [
+      "Lock license-blocked actions across the Lite / View-only prototype"
+    ],
+    "moreCommits": 0
+  },
+  {
+    "pr": 1,
+    "title": "Add the Lite and View-only licenses prototype",
+    "branch": "ui/lite-view-only-licenses",
+    "sha": "cd80132bbae933e7f8cb7d20b338d3622d81ad89",
+    "mergedAt": "2026-11-19T14:10:10+05:30",
+    "commits": [
+      "Publish the prototype to GitHub Pages",
+      "Trigger Vercel preview as the project owner",
+      "Add the Lite and View-only licenses prototype"
+    ],
+    "moreCommits": 0
+  }
+]

@@ -1,4 +1,6 @@
 import { IconArrowRight } from "@/components/Icon";
+import { VersionHistory } from "@/components/VersionHistory";
+import { BUILD_INFO } from "@/lib/buildInfo";
 
 type PrototypeLauncherProps = {
   onStartLicenses: () => void;
@@ -43,7 +45,10 @@ export function PrototypeLauncher({
   return (
     <div className="flex h-screen bg-white pl-[75px] pt-[42px]">
       <div className="flex w-[333px] flex-col items-start gap-[31px]">
-        <p className="w-full text-heading-xl text-foreground">Prototypes</p>
+        <div className="flex w-full items-center justify-between gap-4">
+          <p className="text-heading-xl text-foreground">Prototypes</p>
+          <VersionHistory build={BUILD_INFO} />
+        </div>
 
         <PrototypeCard index="01" title="Purchase and manage licenses" onClick={onStartLicenses} />
         <PrototypeCard index="02" title="Request flow from team members" onClick={onStartApprovalFlow} />

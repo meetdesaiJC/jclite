@@ -1,8 +1,8 @@
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g transform="translate(-80 -2)">
-<path d="M87.5003 11.1667C89.3413 11.1667 90.8337 9.67428 90.8337 7.83333C90.8337 5.99238 89.3413 4.5 87.5003 4.5C85.6594 4.5 84.167 5.99238 84.167 7.83333C84.167 9.67428 85.6594 11.1667 87.5003 11.1667Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M82.5 19.5V17.8333C82.5 16.9493 82.8512 16.1014 83.4763 15.4763C84.1014 14.8512 84.9493 14.5 85.8333 14.5H89.1667C90.0507 14.5 90.8986 14.8512 91.5237 15.4763C92.1488 16.1014 92.5 16.9493 92.5 17.8333V19.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M93.333 4.6084C94.05 4.79198 94.6855 5.20898 95.1394 5.79366C95.5932 6.37833 95.8395 7.09742 95.8395 7.83757C95.8395 8.57771 95.5932 9.2968 95.1394 9.88147C94.6855 10.4661 94.05 10.8831 93.333 11.0667" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M97.5 19.5V17.8333C97.4958 17.0976 97.2483 16.384 96.7961 15.8037C96.3439 15.2233 95.7124 14.8089 95 14.625" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
+
+<path d="M10.8337 5.83333C10.8337 7.67428 9.34128 9.16667 7.50033 9.16667C5.65938 9.16667 4.16699 7.67428 4.16699 5.83333C4.16699 3.99238 5.65938 2.5 7.50033 2.5C9.34128 2.5 10.8337 3.99238 10.8337 5.83333Z" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+<path d="M2.5 17.5V15.8333C2.5 14.9493 2.85119 14.1014 3.47631 13.4763C4.10143 12.8512 4.94928 12.5 5.83333 12.5H9.16667C10.0507 12.5 10.8986 12.8512 11.5237 13.4763C12.1488 14.1014 12.5 14.9493 12.5 15.8333V17.5" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+<path d="M13.333 2.6084C14.05 2.79198 14.6855 3.20898 15.1394 3.79366C15.5932 4.37833 15.8395 5.09742 15.8395 5.83757C15.8395 6.57771 15.5932 7.2968 15.1394 7.88147C14.6855 8.46615 14.05 8.88315 13.333 9.06673" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+<path d="M17.5 17.5V15.8333C17.4958 15.0976 17.2483 14.384 16.7961 13.8037C16.3439 13.2233 15.7124 12.8089 15 12.625" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+
 </svg>

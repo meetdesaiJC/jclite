@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 import { IconCircleCheckFilled, IconClose } from "@/components/Icon";
 
 /**
@@ -288,6 +289,7 @@ export const Chip = React.forwardRef<HTMLButtonElement, ChipProps>(
     return (
       <button
         ref={ref}
+        {...dsAttrs("Chip", { variant, size: resolvedSize, selected: isSelected })}
         type={type}
         disabled={isDisabled}
         data-selected={isSelected ? "true" : "false"}

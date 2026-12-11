@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 
 /**
  * Button — synced from Figma "Design System 2.0 / Buttons".
@@ -146,6 +147,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         disabled={disabled || loading}
+        {...dsAttrs("Button", { variant: variant ?? "primary", size: size ?? "md", iconOnly, loading })}
         data-loading={loading ? "true" : "false"}
         aria-busy={loading || undefined}
         className={cn(buttonVariants({ variant, size, iconOnly, className }))}

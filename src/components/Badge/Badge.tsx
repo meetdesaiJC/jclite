@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 import ownerIcon from "./assets/owner.svg";
 import premiumIcon from "./assets/premium.svg";
 
@@ -116,6 +117,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       <span
         ref={ref}
         className={cn(badgeVariants({ variant: resolved }), className)}
+        {...dsAttrs("Badge", { variant: resolved })}
         {...props}
       >
         {isOwner ? (

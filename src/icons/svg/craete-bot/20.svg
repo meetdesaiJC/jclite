@@ -1,8 +1,8 @@
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g transform="translate(-80 -2)">
-<path d="M83.333 19.5003V8.66699C83.333 8.00395 83.5964 7.36807 84.0652 6.89923C84.5341 6.43038 85.17 6.16699 85.833 6.16699H94.1663C94.8294 6.16699 95.4653 6.43038 95.9341 6.89923C96.4029 7.36807 96.6663 8.00395 96.6663 8.66699V13.667C96.6663 14.33 96.4029 14.9659 95.9341 15.4348C95.4653 15.9036 94.8294 16.167 94.1663 16.167H86.6663L83.333 19.5003Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M87.917 9.5H87.9245" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M92.083 9.5H92.0905" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M87.917 12.833C88.1886 13.1102 88.5127 13.3304 88.8704 13.4807C89.2282 13.631 89.6123 13.7084 90.0003 13.7084C90.3884 13.7084 90.7725 13.631 91.1302 13.4807C91.488 13.3304 91.8121 13.1102 92.0837 12.833" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
-</g>
+
+<path d="M3.33301 17.5003V6.66699C3.33301 6.00395 3.5964 5.36807 4.06524 4.89923C4.53408 4.43038 5.16997 4.16699 5.83301 4.16699H14.1663C14.8294 4.16699 15.4653 4.43038 15.9341 4.89923C16.4029 5.36807 16.6663 6.00395 16.6663 6.66699V11.667C16.6663 12.33 16.4029 12.9659 15.9341 13.4348C15.4653 13.9036 14.8294 14.167 14.1663 14.167H6.66634L3.33301 17.5003Z" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+<path d="M7.91699 7.5H7.92449" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+<path d="M12.083 7.5H12.0905" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+<path d="M7.91699 10.833C8.18856 11.1102 8.5127 11.3304 8.87043 11.4807C9.22816 11.631 9.61229 11.7084 10.0003 11.7084C10.3884 11.7084 10.7725 11.631 11.1302 11.4807C11.488 11.3304 11.8121 11.1102 12.0837 10.833" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/>
+
 </svg>

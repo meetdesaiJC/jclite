@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useState } from "react";
+import { linkParam, screenParam } from "@/lib/screenState";
 import { cn } from "@/lib/utils";
 import { Alert } from "@/components/Alert";
 import { Button } from "@/components/Button";
@@ -291,8 +292,14 @@ function BulkImportDropzone({
   file: File | null;
   onFile: (file: File | null) => void;
 }) {
-  const [error, setError] = useState<string | null>(null);
-  const [previewing, setPreviewing] = useState(false);
+  const [error, setError] = useState<string | null>(() =>
+    screenParam("csv") === "wrong-type"
+      ? "That isn't a CSV file. Export your list as .csv and try again."
+      : screenParam("csv") === "too-big"
+        ? "That file is over 25MB. Split it into smaller files."
+        : null
+  );
+  const [previewing, setPreviewing] = useState(() => screenParam("sheet") === "preview");
 
   if (file) {
     return (
@@ -445,10 +452,12 @@ function InviteeSummary({
   );
 }
 
+
 function seatsLeft(license: License) {
   if (license === "standard") return null;
   const { total, used } = LICENSE_SEATS[license];
-  return { left: total - used, total };
+  return { // A Canvas link can show a license with every seat taken.
+    left: linkParam("full") === license ? 0 : total - used, total };
 }
 
 export function SeatCount({ license }: { license: License }) {
@@ -555,6 +564,8 @@ function SetAccessStep({
                 key={option.key}
                 placement="top"
                 disabled={!short}
+                // A Canvas link can show this card's refusal open.
+                defaultOpen={short && screenParam("tip") === option.key}
                 className="flex h-full w-full"
                 // Interactive so the pointer can reach the CSM's email.
                 interactive
@@ -813,6 +824,15 @@ function emailsFromCsv(text: string) {
   return Array.from(new Set(found));
 }
 
+/** Invitees a Canvas link fills in, so the later steps name real people. */
+const SAMPLE_INVITEES = [
+  "priya.rao@acme.com",
+  "dev.patel@acme.com",
+  "sam.lee@acme.com",
+  "mia.chen@acme.com",
+  "omar.ali@acme.com",
+];
+
 export function AddMembersFlow({
   onClose,
   onComplete,
@@ -822,19 +842,43 @@ export function AddMembersFlow({
   /** Paid and invited; reports how many people were added. */
   onComplete: (count: number) => void;
 }) {
-  const [step, setStep] = useState<StepKey>("invite");
-  const [mode, setMode] = useState<InviteMode>("individual");
-  const [emails, setEmails] = useState<string[]>([]);
-  const [file, setFile] = useState<File | null>(null);
+  // A Canvas link can start the flow mid-way (screenState.ts): a step, the
+  // license picked, and a sample invitee so the later steps aren't empty.
+  const linkedStep = screenParam("step");
+  const [step, setStep] = useState<StepKey>(
+    linkedStep === "access" || linkedStep === "numbers" ? linkedStep : "invite"
+  );
+  const [mode, setMode] = useState<InviteMode>(() =>
+    screenParam("mode") === "bulk" ? "bulk" : "individual"
+  );
+  const [emails, setEmails] = useState<string[]>(() => {
+    const count = Number(screenParam("invites") ?? (screenParam("step") ? 2 : 0));
+    const sample = SAMPLE_INVITEES.slice(0, count);
+    return screenParam("invalid") ? [...sample, "dev.patel@acme"] : sample;
+  });
+  const [file, setFile] = useState<File | null>(() =>
+    screenParam("csv") === "uploaded"
+      ? new File([`email\n${SAMPLE_INVITEES.join("\n")}`], "new-team.csv", { type: "text/csv" })
+      : null
+  );
   // Nothing preselected, license or role: what someone can do is the one
   // decision here an admin should make on purpose, not inherit by clicking Next.
-  const [license, setLicense] = useState<License>();
-  const [role, setRole] = useState<RoleChoice>();
+  const [license, setLicense] = useState<License | undefined>(() => {
+    const linked = screenParam("license");
+    return linked === "standard" || linked === "lite" || linked === "view-only" ? linked : undefined;
+  });
+  const [role, setRole] = useState<RoleChoice | undefined>(() =>
+    screenParam("license") === "standard" ? "member" : undefined
+  );
   const [customRole, setCustomRole] = useState<string>();
   // Unlike license and role, this grants nothing, so the live default stays:
   // most new members get a number of their own.
-  const [numberChoice, setNumberChoice] = useState<NumberChoice>("own");
-  const [sharedNumbers, setSharedNumbers] = useState<string[]>([]);
+  const [numberChoice, setNumberChoice] = useState<NumberChoice>(() =>
+    screenParam("numbers") === "share" ? "share" : "own"
+  );
+  const [sharedNumbers, setSharedNumbers] = useState<string[]>(() =>
+    screenParam("numbers") === "share" ? ACCOUNT_NUMBERS.slice(0, 2).map((n) => n.value) : []
+  );
 
   // A bulk import is read for its email addresses as soon as it lands, so the
   // later steps name the people being added — never the file — exactly as
@@ -888,7 +932,7 @@ export function AddMembersFlow({
         : numbersReady;
   // The last step's button says what it does.
   const finishes = step === "numbers";
-  const [reviewing, setReviewing] = useState(false);
+  const [reviewing, setReviewing] = useState(() => screenParam("review") === "1");
   const memberWord = inviteeCount === 1 ? "Member" : "Members";
 
   return (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { screenParam } from "@/lib/screenState";
 import { cn } from "@/lib/utils";
 import { Avatar, initialsFromName } from "@/components/Avatar";
 import { Button } from "@/components/Button";
@@ -87,7 +88,10 @@ export function EditMemberPage({
   };
   const license = licenseOf(member);
   const [form, setForm] = useState(initial);
-  const [section, setSection] = useState<Section>("basic");
+  // A Canvas link can open on a section (screenState.ts).
+  const [section, setSection] = useState<Section>(() =>
+    SECTIONS.some((s) => s.key === screenParam("section")) ? (screenParam("section") as Section) : "basic"
+  );
   const dirty = (Object.keys(initial) as (keyof typeof initial)[]).some(
     (key) => form[key] !== initial[key]
   );

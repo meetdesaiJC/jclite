@@ -1,4 +1,5 @@
 import * as React from "react";
+import { screenParam } from "@/lib/screenState";
 import { DURATION } from "@/lib/motion";
 import { usePresence } from "@/lib/usePresence";
 import { WebOnlyNotice } from "./WebOnlyNotice";
@@ -84,7 +85,11 @@ function PhoneSheet({ open, children }: { open: boolean; children: React.ReactNo
  * guessing whether a different password would have worked.
  */
 function LoginScreen() {
-  const [refused, setRefused] = React.useState(false);
+  // A Canvas link can open straight onto the refusal (screenState.ts).
+  const [refused, setRefused] = React.useState(() => screenParam("state") === "blocked");
+  // "filled" shows the form with credentials in, the moment before Sign in;
+  // "blocked" is what follows it. Both link-only (screenState.ts).
+  const [filled] = React.useState(() => screenParam("state") === "filled" || screenParam("state") === "blocked");
   const formRef = React.useRef<HTMLFormElement>(null);
   const refuse = (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -109,8 +114,8 @@ function LoginScreen() {
       </div>
 
       <form ref={formRef} onSubmit={refuse} className="flex flex-col gap-2">
-        <input type="email" placeholder="Email" aria-label="Email" className={FIELD} />
-        <input type="password" placeholder="Password" aria-label="Password" className={FIELD} />
+        <input type="email" defaultValue={filled ? "priya.rao@acme.com" : undefined} placeholder="Email" aria-label="Email" className={FIELD} />
+        <input type="password" defaultValue={filled ? "demo-password" : undefined} placeholder="Password" aria-label="Password" className={FIELD} />
         <button
           type="submit"
           className="mt-5 h-14 rounded-full bg-sales-dialer-bar text-heading-lg text-white outline-none transition-colors hover:bg-sales-dialer-bar/90 focus-visible:ring-2 focus-visible:ring-sales-dialer-bar/40"

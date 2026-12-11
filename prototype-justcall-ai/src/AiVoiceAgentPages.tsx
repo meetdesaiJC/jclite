@@ -170,7 +170,7 @@ const CAPABILITY: Record<AgentCapability, { label: string; icon: React.ReactNode
   transfer: { label: "Call transfer", icon: <IconArrowForwardUp size={16} /> },
   knowledge: { label: "Knowledge base", icon: <IconFile size={16} /> },
   handoff: { label: "Human handoff", icon: <IconUser size={16} /> },
-  sms: { label: "Send SMS", icon: <IconMessage2 size={20} className="size-4" /> },
+  sms: { label: "Send SMS", icon: <IconMessage2 size={16} className="size-4" /> },
   notes: { label: "Call notes", icon: <IconNote size={16} /> },
 };
 

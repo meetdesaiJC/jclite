@@ -11,7 +11,9 @@ export const GENERATED_ICONS_PATH = path.join(
   "src/components/Icon/icons.generated.tsx"
 );
 export const ICON_LIBRARY_DIR = path.join(ROOT, "icon-library");
-export const FIGMA_FILE_KEY = "nkEfgf0iNgksHjD4irjIaJ";
+// The live web design system. An older copy (nkEfgf0iNgksHjD4irjIaJ) shares
+// its node IDs but isn't the file designers edit, so pulls must come from here.
+export const FIGMA_FILE_KEY = "FBWaoEoUfhOZqAhxIuJHqd";
 export const ICONS_PAGE_ID = "3464:126133";
 export const SIZES = [16, 20, 24];
 

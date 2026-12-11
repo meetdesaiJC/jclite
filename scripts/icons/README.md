@@ -1,7 +1,7 @@
 # Icon sync pipeline
 
 Framed icons from Figma **Design System 2.0 → Icons**  
-`https://www.figma.com/design/nkEfgf0iNgksHjD4irjIaJ/Design-System-2.0?node-id=3464-126133`
+`https://www.figma.com/design/FBWaoEoUfhOZqAhxIuJHqd/Design-System-2.0?node-id=3464-126133`
 
 Each icon has three frames: **16 / 20 / 24** (different stroke weights). Do not ship all ~4,500 icons — pull on demand.
 
@@ -15,8 +15,13 @@ Each icon has three frames: **16 / 20 / 24** (different stroke weights). Do not 
 | `pnpm icons:clean` | Strip Figma artboard chrome; normalize `currentColor` |
 | `pnpm icons:generate` | Write `src/components/Icon/icons.generated.tsx` |
 | `pnpm icons:sync-used` | pull --used → clean → generate |
+| `npm run icons:sync-existing` | Re-pull **every** icon already in `src/icons/svg` from Figma, all three sizes → clean → generate. Needs a token. Run it whenever icons look off. |
 
 ## Auth
+
+Pull from the API, not the strips. Strip extraction crops a 100×24 export by
+viewBox, so it can't recover a size Figma didn't export, and older icons in
+this repo that came from strips were scaled from another size instead.
 
 Set `FIGMA_ACCESS_TOKEN` (or `FIGMA_TOKEN`) for API pulls. Without it, pull falls back to local `icon-library/*.svg` strips (`viewBox="0 0 100 24"`).
 
