@@ -10,6 +10,7 @@
  *   node scripts/icons/pull.mjs Search chevron-down --size 16,20,24
  *   node scripts/icons/pull.mjs --used
  *   node scripts/icons/pull.mjs --from used-icons.txt
+ *   node scripts/icons/pull.mjs --existing   # re-pull every icon already in src/icons/svg
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -35,6 +36,7 @@ function parseArgs(argv) {
     names: [],
     sizes: [...SIZES],
     used: false,
+    existing: false,
     from: null,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -46,6 +48,8 @@ function parseArgs(argv) {
         .filter((n) => SIZES.includes(n));
     } else if (a === "--used") {
       args.used = true;
+    } else if (a === "--existing") {
+      args.existing = true;
     } else if (a === "--from") {
       args.from = argv[++i];
     } else if (!a.startsWith("-")) {
@@ -167,8 +171,19 @@ async function main() {
   if (args.used) {
     queries.push(...Object.values(USED_ICON_ALIASES));
   }
+  if (args.existing) {
+    // Every icon the design system already ships, by slug — so a re-pull
+    // replaces each with Figma's own drawing at all three sizes, including
+    // sizes that were missing or had been scaled from another size.
+    queries.push(
+      ...fs
+        .readdirSync(SVG_DIR, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => d.name)
+    );
+  }
   if (queries.length === 0) {
-    console.error("Pass icon names, --used, or --from file");
+    console.error("Pass icon names, --used, --existing, or --from file");
     process.exit(1);
   }
 

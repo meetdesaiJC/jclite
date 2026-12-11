@@ -1,8 +1,8 @@
 {
   "source": {
-    "fileKey": "nkEfgf0iNgksHjD4irjIaJ",
+    "fileKey": "FBWaoEoUfhOZqAhxIuJHqd",
     "pageId": "3464:126133",
-    "pageUrl": "https://www.figma.com/design/nkEfgf0iNgksHjD4irjIaJ/Design-System-2.0?node-id=3464-126133",
+    "pageUrl": "https://www.figma.com/design/FBWaoEoUfhOZqAhxIuJHqd/Design-System-2.0?node-id=3464-126133",
     "generatedAt": "2026-07-23T06:11:09.663Z"
   },
   "stats": {
@@ -49155,6 +49155,50 @@
         "16": "794:82467",
         "20": "794:82472",
         "24": "794:82462"
+      }
+    },
+    "plus": {
+      "name": "add/plus",
+      "slug": "plus",
+      "frameId": "921:109125",
+      "category": "Maths",
+      "sizes": {
+        "16": "921:109128",
+        "20": "921:109130",
+        "24": "921:109126"
+      }
+    },
+    "trash": {
+      "name": "Delete",
+      "slug": "trash",
+      "frameId": "923:131391",
+      "category": "System",
+      "sizes": {
+        "16": "923:131394",
+        "20": "923:131396",
+        "24": "923:131392"
+      }
+    },
+    "copy-plus": {
+      "name": "Duplicate",
+      "slug": "copy-plus",
+      "frameId": "8618:15262",
+      "category": "System",
+      "sizes": {
+        "16": "8618:15259",
+        "20": "8618:15261",
+        "24": "8618:15260"
+      }
+    },
+    "sales-dialer-1": {
+      "name": "Sales dialer",
+      "slug": "sales-dialer-1",
+      "frameId": "923:147782",
+      "category": "Icons",
+      "sizes": {
+        "16": "923:147786",
+        "20": "923:147789",
+        "24": "923:147783"
       }
     }
   }
