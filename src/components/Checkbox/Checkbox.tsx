@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 
 /**
  * Checkbox — synced from Figma "Design System 2.0 / Checkbox" (node 551:42409).
@@ -142,7 +143,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     const isEnd = controlPosition === "end";
 
     const box = (
-      <span className={cn("relative inline-flex shrink-0", sizeClasses[size])}>
+      <span {...dsAttrs("Checkbox", { size, checked: isChecked, indeterminate, disabled })} className={cn("relative inline-flex shrink-0", sizeClasses[size])}>
         <input
           ref={inputRef}
           id={inputId}

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 import { DURATION } from "@/lib/motion";
 import { usePresence } from "@/lib/usePresence";
 import { IconClose } from "@/components/Icon";
@@ -184,6 +185,7 @@ export const Tag = React.forwardRef<HTMLSpanElement, TagProps>(
     return (
       <span
         ref={ref}
+        {...dsAttrs("Tag", { size: resolvedSize, color: resolvedColor, outline: resolvedOutline })}
         // Uncontrolled callers get no `data-state`, so the motion rules
         // never match and behaviour is byte-for-byte what it was.
         data-state={controlled ? state : undefined}

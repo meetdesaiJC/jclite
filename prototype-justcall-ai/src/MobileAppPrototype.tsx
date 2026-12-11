@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { IS_EMBEDDED, screenParam } from "@/lib/screenState";
 import { DURATION } from "@/lib/motion";
 import { usePresence } from "@/lib/usePresence";
 import {
@@ -296,9 +297,9 @@ function RecentRow({
     >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary-bg">
         {call.missed ? (
-          <IconPhoneIncoming size={20} className="size-4 text-error" />
+          <IconPhoneIncoming size={16} className="size-4 text-error" />
         ) : (
-          <IconPhoneOutgoing size={20} className="size-4 text-brand" />
+          <IconPhoneOutgoing size={16} className="size-4 text-brand" />
         )}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -368,16 +369,29 @@ function CallDetail({
   onBack: () => void;
 }) {
   useFullScreen();
-  const [tab, setTab] = React.useState("info");
+  // Starting state can come from a Canvas link (screenState.ts).
+  const [tab, setTab] = React.useState(() => screenParam("detail") ?? "info");
   const [playing, setPlaying] = React.useState(false);
   const [disposition, setDisposition] = React.useState<string | null>(null);
-  const [picking, setPicking] = React.useState(false);
+  const [picking, setPicking] = React.useState(() => screenParam("sheet") === "disposition");
+  // The picker sits below the fold, so a link that opens it also scrolls to
+  // it. By hand, not scrollIntoView: inside a Canvas frame that would scroll
+  // the board around the frame too.
+  const dispositionRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const el = dispositionRef.current;
+    const scroller = el?.closest<HTMLElement>(".overflow-y-auto");
+    if (!el || !scroller || !picking) return;
+    scroller.scrollTop += el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    // Only the linked starting state; later opens are the user's own scroll.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [rating, setRating] = React.useState(0);
   const [note, setNote] = React.useState("");
   const [writing, setWriting] = React.useState(false);
   const edit = locks.logDetails;
 
-  const [actionsOpen, setActionsOpen] = React.useState(false);
+  const [actionsOpen, setActionsOpen] = React.useState(() => screenParam("sheet") === "actions");
   // Every row but Add to contacts is Lite's; View-only would get a sheet of
   // nothing but locked rows, so its trigger locks instead — and an open sheet
   // closes when you switch to View-only.
@@ -403,9 +417,9 @@ function CallDetail({
       <div className="flex flex-col items-center gap-1 px-4 pb-6">
         <span className="flex size-14 items-center justify-center rounded-full bg-secondary-bg">
           {call.missed ? (
-            <IconPhoneIncoming size={20} className="size-6 text-error" />
+            <IconPhoneIncoming size={24} className="size-6 text-error" />
           ) : (
-            <IconPhoneOutgoing size={20} className="size-6 text-brand" />
+            <IconPhoneOutgoing size={24} className="size-6 text-brand" />
           )}
         </span>
         <h3 className="pt-3 text-heading-xxl text-foreground">{formatUs(call.number)}</h3>
@@ -459,7 +473,7 @@ function CallDetail({
                   call.missed ? "text-error" : "text-foreground"
                 )}
               >
-                {call.missed ? <IconPhoneIncoming size={20} className="size-4" /> : <IconPhoneOutgoing size={20} className="size-4 text-brand" />}
+                {call.missed ? <IconPhoneIncoming size={16} className="size-4" /> : <IconPhoneOutgoing size={16} className="size-4 text-brand" />}
                 {call.missed ? (call.voicemail ? "Voicemail" : "Missed") : "Outbound"}
               </span>
               <span className="text-paragraph-md text-disabled-fg">
@@ -511,6 +525,7 @@ function CallDetail({
             <span className="text-paragraph-lg text-foreground">JustCall SaaS Labs</span>
           </div>
 
+          <div ref={dispositionRef} />
           <SectionHeader>Call disposition</SectionHeader>
           <Gate lock={edit} triggerClassName="flex w-full">
             <button
@@ -789,9 +804,11 @@ function CallAiInsights({ call, locks }: { call: MobileRecent; locks: MobileAppL
 }
 
 function RecentsScreen({ locks }: { locks: MobileAppLocks }) {
-  const [tab, setTab] = React.useState("all");
+  const [tab, setTab] = React.useState(() => screenParam("calls") ?? "all");
   const [query, setQuery] = React.useState("");
-  const [open, setOpen] = React.useState<MobileRecent | null>(null);
+  const [open, setOpen] = React.useState<MobileRecent | null>(
+    () => MOBILE_RECENTS.find((call) => call.id === screenParam("call")) ?? null
+  );
   if (open) return <CallDetail call={open} locks={locks} onBack={() => setOpen(null)} />;
   const q = query.trim();
   const calls = MOBILE_RECENTS.filter((call) => {
@@ -1012,9 +1029,11 @@ function ContactDetail({
 }
 
 function ContactsScreen({ locks }: { locks: MobileAppLocks }) {
-  const [tab, setTab] = React.useState("list");
+  const [tab, setTab] = React.useState(() => screenParam("contacts") ?? "list");
   const [query, setQuery] = React.useState("");
-  const [open, setOpen] = React.useState<MobileContact | null>(null);
+  const [open, setOpen] = React.useState<MobileContact | null>(
+    () => [...MOBILE_CONTACTS, ...MOBILE_TEAM].find((c) => c.id === screenParam("contact")) ?? null
+  );
   if (open) return <ContactDetail contact={open} locks={locks} onBack={() => setOpen(null)} />;
   const q = query.trim().toLowerCase();
   const source = tab === "team" ? MOBILE_TEAM : MOBILE_CONTACTS;
@@ -1167,7 +1186,7 @@ function Ticks({ delivered }: { delivered: boolean }) {
 }
 
 function ThreadList({ locks, onOpen }: { locks: MobileAppLocks; onOpen: (thread: MobileThread) => void }) {
-  const [channel, setChannel] = React.useState("sms");
+  const [channel, setChannel] = React.useState(() => screenParam("channel") ?? "sms");
   const [query, setQuery] = React.useState("");
   const q = query.trim();
   const threads = channel === "sms" ? MOBILE_THREADS.filter((t) => !q || t.number.includes(q)) : [];
@@ -1199,7 +1218,7 @@ function ThreadList({ locks, onOpen }: { locks: MobileAppLocks; onOpen: (thread:
         value={channel}
         onChange={setChannel}
         items={[
-          { key: "sms", label: <><IconMessage2 size={20} className="size-4" />SMS <Count n={77} /></> },
+          { key: "sms", label: <><IconMessage2 size={16} className="size-4" />SMS <Count n={77} /></> },
           { key: "whatsapp", label: <><IconBrandWhatsapp size={16} className="text-success" />WhatsApp <Count n={4} /></> },
           { key: "group", label: <><IconUsersGroup size={16} className="text-warning" />Group SMS <Count n={1} /></> },
         ]}
@@ -1323,7 +1342,7 @@ function MoreOptionsSheet({
         </div>
         <Gate lock={locks.addContact} triggerClassName="flex w-full">
           <button type="button" className={row}>
-            <IconUser size={16} className="size-5" />
+            <IconUser size={20} className="size-5" />
             Add to Contacts
           </button>
         </Gate>
@@ -1336,7 +1355,7 @@ function MoreOptionsSheet({
           Add to DNM
         </button>
         <button type="button" onClick={onClose} className={row}>
-          <IconUserX size={16} className="size-5" />
+          <IconUserX size={20} className="size-5" />
           Add to Blacklist
         </button>
       </div>
@@ -1358,7 +1377,7 @@ function ThreadView({
   onBack: () => void;
 }) {
   useFullScreen();
-  const [optionsOpen, setOptionsOpen] = React.useState(false);
+  const [optionsOpen, setOptionsOpen] = React.useState(() => screenParam("sheet") === "options");
   // And forget it, so switching back to Lite doesn't pop the sheet up again.
   React.useEffect(() => {
     if (locks.conversation) setOptionsOpen(false);
@@ -1468,7 +1487,7 @@ function ThreadView({
             </Gate>
             <Gate lock={locks.composer}>
               <button type="button" aria-label="Voice note" className={COMPOSER_TOOL}>
-                <IconMicrophone size={16} className="size-5" />
+                <IconMicrophone size={20} className="size-5" />
               </button>
             </Gate>
             <Gate lock={locks.composer}>
@@ -1483,7 +1502,7 @@ function ThreadView({
               aria-label="Send"
               className="flex size-11 items-center justify-center rounded-full bg-brand text-white outline-none focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:bg-disabled-bg data-[locked=true]:text-disabled-fg"
             >
-              <IconSend size={16} className="size-5" />
+              <IconSend size={20} className="size-5" />
             </button>
           </Gate>
         </div>
@@ -1500,7 +1519,9 @@ function ThreadView({
 }
 
 function SmsScreen({ locks }: { locks: MobileAppLocks }) {
-  const [open, setOpen] = React.useState<MobileThread | null>(null);
+  const [open, setOpen] = React.useState<MobileThread | null>(
+    () => MOBILE_THREADS.find((t) => t.id === screenParam("thread")) ?? null
+  );
   return open ? (
     <ThreadView thread={open} locks={locks} onBack={() => setOpen(null)} />
   ) : (
@@ -1563,7 +1584,7 @@ const NAV_ITEMS: { id: MobileTab | null; label: string; icon: React.ReactNode; b
   { id: "recents", label: "Recents", icon: <IconClock size={24} /> },
   { id: "dialer", label: "Dialer", icon: <DialerGlyph /> },
   { id: "sms", label: "SMS", icon: <SmsGlyph />, badge: "901" },
-  { id: null, label: "You", icon: <IconUser size={16} className="size-6" /> },
+  { id: null, label: "You", icon: <IconUser size={24} className="size-6" /> },
 ];
 
 function TabBar({ tab, onTabChange }: { tab: MobileTab; onTabChange: (tab: MobileTab) => void }) {
@@ -1623,7 +1644,10 @@ function TabBar({ tab, onTabChange }: { tab: MobileTab; onTabChange: (tab: Mobil
 
 /** A reload returns to the launcher; there is no window chrome to close. */
 export function MobileAppPrototype({ license }: { license: License }) {
-  const [tab, setTab] = React.useState<MobileTab>("recents");
+  const [tab, setTab] = React.useState<MobileTab>(() => {
+    const linked = screenParam("tab");
+    return linked === "contacts" || linked === "dialer" || linked === "sms" ? linked : "recents";
+  });
   const [fullScreen, setFullScreen] = React.useState(false);
   const locks = mobileAppLocks(license);
   // One toast at a time. Each tap bumps the key, so a repeat tap replays the
@@ -1665,7 +1689,8 @@ export function MobileAppPrototype({ license }: { license: License }) {
             key={lockToast.key}
             open={lockToast.open}
             variant="error"
-            onClose={closeLockToast}
+            // On a Canvas board the toast is the state being shown, so it stays.
+            onClose={IS_EMBEDDED ? () => {} : closeLockToast}
             title={lockToast.lock.reason ?? LICENSE_LOCK_REASON}
             className="absolute top-12 right-3 left-3 w-auto max-w-none"
           >

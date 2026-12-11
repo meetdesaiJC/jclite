@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 import { DURATION } from "@/lib/motion";
 import { usePresence } from "@/lib/usePresence";
 import {
@@ -109,6 +110,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       <div
         ref={ref}
         role={role}
+        {...dsAttrs("Alert", { variant: resolved })}
         // Uncontrolled callers get no `data-state`, so the motion rules
         // never match and behaviour is byte-for-byte what it was.
         data-state={controlled ? state : undefined}

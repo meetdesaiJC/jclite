@@ -1,4 +1,5 @@
 import * as React from "react";
+import { screenParam } from "@/lib/screenState";
 import { Button } from "@/components/Button";
 import { Tag } from "@/components/Tag";
 import {
@@ -76,7 +77,8 @@ export function BillingPage() {
   const total = PLAN_CHARGE_KEYS.reduce((sum, key) => sum + planChargeTotal(key), 0);
   // The modal remembers its last tab while closed so the exit animation
   // doesn't flash back to the first one.
-  const [breakdownOpen, setBreakdownOpen] = React.useState(false);
+  // A Canvas link can open Plan details on its first tab (screenState.ts).
+  const [breakdownOpen, setBreakdownOpen] = React.useState(() => screenParam("breakdown") === "1");
   const [breakdownTab, setBreakdownTab] = React.useState<PlanChargeKey>("team-members");
   const openBreakdown = (key: PlanChargeKey) => {
     setBreakdownTab(key);

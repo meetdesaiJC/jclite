@@ -39,10 +39,12 @@
     "lint:fix": "eslint . --fix",
     "build:add-ons": "vite build --config prototype-add-ons-flow/vite.config.ts",
     "verify": "npm run lint && npm run typecheck && npm run build && npm run build:add-ons && npm run build-storybook",
+    "changelog": "node scripts/changelog.mjs",
     "icons:catalog": "node scripts/icons/catalog.mjs",
     "icons:pull": "node scripts/icons/pull.mjs",
     "icons:clean": "node scripts/icons/clean.mjs",
     "icons:generate": "node scripts/icons/generate.mjs",
+    "icons:sync-existing": "node scripts/icons/pull.mjs --existing && node scripts/icons/clean.mjs && node scripts/icons/generate.mjs",
     "icons:sync-used": "node scripts/icons/pull.mjs --used && node scripts/icons/clean.mjs && node scripts/icons/generate.mjs"
   },
   "peerDependencies": {

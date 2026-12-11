@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 import { buttonVariants } from "@/components/Button";
 import {
   IconCalendar,
@@ -314,7 +315,7 @@ export const InputField = React.forwardRef<HTMLInputElement, InputFieldProps>(
     };
 
     return (
-      <div className={cn("flex w-full flex-col gap-2", wrapperClassName)}>
+      <div {...dsAttrs("InputField", { variant, error: Boolean(error) })} className={cn("flex w-full flex-col gap-2", wrapperClassName)}>
         {(label != null && label !== false) || showForgot ? (
           <div
             className={cn(

@@ -350,7 +350,7 @@ export function CallDetailsSidesheet({
                   <span className="text-paragraph-md text-foreground">{details.justCallNumber}</span>
                 </InfoRow>
                 <InfoRow
-                  icon={<IconCallOnHold size={24} className="size-4" />}
+                  icon={<IconCallOnHold size={16} className="size-4" />}
                   label="Hold Time"
                 >
                   <span className="text-paragraph-md text-foreground">{details.holdTime}</span>
@@ -358,16 +358,16 @@ export function CallDetailsSidesheet({
                 <InfoRow icon={<IconWrapUpTimeSetting size={16} className="size-4" />} label="Wrap Up Time">
                   <span className="text-paragraph-md text-foreground">{details.wrapUpTime}</span>
                 </InfoRow>
-                <InfoRow icon={<IconScheduleCalls size={24} className="size-4" />} label="Handle Time">
+                <InfoRow icon={<IconScheduleCalls size={16} className="size-4" />} label="Handle Time">
                   <span className="text-paragraph-md text-foreground">{details.handleTime}</span>
                 </InfoRow>
-                <InfoRow icon={<IconQueue size={24} className="size-4" />} label="Queue Wait Time">
+                <InfoRow icon={<IconQueue size={16} className="size-4" />} label="Queue Wait Time">
                   <span className="text-paragraph-md text-foreground">{details.queueWaitTime}</span>
                 </InfoRow>
-                <InfoRow icon={<IconPostCallSurvey size={24} className="size-4" />} label="Post Call Survey">
+                <InfoRow icon={<IconPostCallSurvey size={16} className="size-4" />} label="Post Call Survey">
                   <span className="text-paragraph-md text-foreground">{details.postCallSurvey}</span>
                 </InfoRow>
-                <InfoRow icon={<IconCallDisposition size={24} className="size-4" />} label="Select Disposition">
+                <InfoRow icon={<IconCallDisposition size={16} className="size-4" />} label="Select Disposition">
                   <Dropdown
                     className="w-[200px]"
                     searchable={false}

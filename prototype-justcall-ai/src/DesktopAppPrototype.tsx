@@ -1,4 +1,5 @@
 import * as React from "react";
+import { screenParam } from "@/lib/screenState";
 import { cn } from "@/lib/utils";
 import { Modal } from "@/components/Modal";
 import { WebOnlyNotice } from "./WebOnlyNotice";
@@ -96,7 +97,11 @@ function WindowTitleBar({ title, onClose }: { title: string; onClose: () => void
  * password would have worked.
  */
 function LoginCard() {
-  const [refused, setRefused] = React.useState(false);
+  // A Canvas link can open straight onto the refusal (screenState.ts).
+  const [refused, setRefused] = React.useState(() => screenParam("state") === "blocked");
+  // "filled" shows the form with credentials in, the moment before Sign in;
+  // "blocked" is what follows it. Both link-only (screenState.ts).
+  const [filled] = React.useState(() => screenParam("state") === "filled" || screenParam("state") === "blocked");
   const formRef = React.useRef<HTMLFormElement>(null);
   const refuse = (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -120,8 +125,9 @@ function LoginCard() {
       </div>
 
       <form ref={formRef} onSubmit={refuse} className="flex flex-col">
-        <input type="email" placeholder="Business email" aria-label="Business email" className={FIELD} />
+        <input type="email" defaultValue={filled ? "priya.rao@acme.com" : undefined} placeholder="Business email" aria-label="Business email" className={FIELD} />
         <input
+          defaultValue={filled ? "demo-password" : undefined}
           type="password"
           placeholder="Password"
           aria-label="Password"

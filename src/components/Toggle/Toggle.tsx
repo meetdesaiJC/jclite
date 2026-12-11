@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 
 /**
  * Toggle — synced from Figma "Design System 2.0 / Toggle" (node 2002:117890).
@@ -111,7 +112,7 @@ export const Toggle = React.forwardRef<HTMLInputElement, ToggleProps>(
     const knobColorClass = disabled ? "bg-line" : "bg-white";
 
     const track = (
-      <span className={cn("relative inline-flex shrink-0", trackSize[size])}>
+      <span {...dsAttrs("Toggle", { size, checked: isChecked, disabled })} className={cn("relative inline-flex shrink-0", trackSize[size])}>
         <input
           ref={ref}
           id={inputId}

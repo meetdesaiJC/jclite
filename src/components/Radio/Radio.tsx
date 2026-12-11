@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 
 /**
  * Radio — synced from Figma "Design System 2.0 / Radio" (node 2002:119265).
@@ -106,7 +107,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
     const isEnd = controlPosition === "end";
 
     const ring = (
-      <span className={cn("relative inline-flex shrink-0 items-center justify-center", sizeClasses[size])}>
+      <span {...dsAttrs("Radio", { size, checked: isChecked, disabled })} className={cn("relative inline-flex shrink-0 items-center justify-center", sizeClasses[size])}>
         <input
           ref={ref}
           id={inputId}

@@ -50,8 +50,18 @@ import {
   workflowsLocks,
   type License,
 } from "./licenseLocks";
-import { type TeamMember } from "./teamMembersData";
+import { TEAM_MEMBERS, type TeamMember } from "./teamMembersData";
 import { CrmInCallPrototype } from "./CrmInCallPrototype";
+import { PrototypeCanvas } from "./PrototypeCanvas";
+import { type CanvasFrame } from "@/components/Canvas";
+import {
+  consumeScreenParams,
+  hashView,
+  IS_EMBEDDED,
+  loadScreen,
+  revealLinkedLock,
+  screenParam,
+} from "@/lib/screenState";
 import { type AgentAssistScope } from "./agentAssistScope";
 import {
   readDialerWindowParams,
@@ -66,6 +76,8 @@ import {
  */
 type AppView =
   | "launcher"
+  /* Every screen and state, laid out as a board for devs. */
+  | "canvas"
   | "setup"
   | "setup-empty"
   | "in-call"
@@ -87,6 +99,7 @@ type AppView =
 
 const APP_VIEWS: readonly AppView[] = [
   "launcher",
+  "canvas",
   "setup",
   "setup-empty",
   "in-call",
@@ -123,7 +136,8 @@ if (RELOADED && window.location.hash) {
 }
 
 function viewFromHash(): AppView {
-  const key = window.location.hash.slice(1);
+  // A hash may carry a screen state after `?` (see screenState.ts).
+  const key = hashView();
   return (APP_VIEWS as readonly string[]).includes(key) ? (key as AppView) : "launcher";
 }
 
@@ -262,6 +276,24 @@ type LicensePage =
   | "ai-agents"
   | "ai-knowledge-base"
   | "roles-permissions";
+
+const LICENSE_PAGES: readonly LicensePage[] = [
+  "dashboard",
+  "team-members",
+  "billing",
+  "inbox",
+  "phone-numbers",
+  "live-monitoring",
+  "campaigns",
+  "contacts",
+  "integrations",
+  "call-logs",
+  "workflows",
+  "bulk-sms",
+  "ai-agents",
+  "ai-knowledge-base",
+  "roles-permissions",
+];
 
 /** Pages reached straight from a sidenav key, with their header titles. */
 const NAV_PAGES: Partial<Record<LicensePage, string>> = {
@@ -409,7 +441,10 @@ function LicenseSwitch({
             "pointer-events-none absolute inset-y-1 left-0 -z-10 rounded-full bg-white motion-reduce:transition-none",
             canAnimate && "transition-[transform,width] duration-moderate ease-standard"
           )}
-          style={{ width: thumb.width, transform: `translateX(${thumb.left}px)` }}
+          style={{
+            width: thumb.width,
+            transform: `translateX(${thumb.left}px)`,
+          }}
         />
       )}
       {options.map((option) => {
@@ -452,20 +487,31 @@ function LicenseFlow({
   /** Switches between Lite and View-only; the admin flow has no switch. */
   onLicenseChange?: (license: License) => void;
 }) {
-  const [page, setPage] = useState<LicensePage>("dashboard");
+  // A Canvas link can name the starting page (screenState.ts).
+  const [page, setPage] = useState<LicensePage>(() => {
+    const linked = screenParam("page");
+    return linked && (LICENSE_PAGES as readonly string[]).includes(linked)
+      ? (linked as LicensePage)
+      : "dashboard";
+  });
   // The admin experience has no license limits; Lite and View-only get the
   // locks from licenseLocks.ts, so every screen follows the same rule.
   const license: License | undefined =
     experience === "license-admin" ? undefined : experience;
   // Add Members takes over the page body rather than opening a modal: it is a
   // three-step flow, and the list behind it has nothing to say meanwhile.
-  const [addingMembers, setAddingMembers] = useState(false);
+  const [addingMembers, setAddingMembers] = useState(() => screenParam("flow") === "add");
   // Edit Member also takes over the body; it holds the member being edited.
-  const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
+  const [editingMember, setEditingMember] = useState<TeamMember | null>(
+    () => TEAM_MEMBERS.find((member) => member.id === screenParam("edit")) ?? null
+  );
   // How many were just invited — the confirmation waits for the list, so the
   // admin reads it on the page where the new people now appear.
   // `count` outlives `open` so the title doesn't change while the toast exits.
-  const [invited, setInvited] = useState({ open: false, count: 0 });
+  const [invited, setInvited] = useState(() => {
+    const linked = Number(screenParam("invited"));
+    return { open: linked > 0, count: linked > 0 ? linked : 0 };
+  });
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   // Billing swaps the product nav for its own "Your Plan" nav, with the same
   // slide JustCall AI uses: forward on the way in, back on the way out.
@@ -680,12 +726,13 @@ function LicenseFlow({
             dialerLocked={dialerLock(license)}
           />
         )}
-        {license && onLicenseChange ? (
+        {license && onLicenseChange && !IS_EMBEDDED ? (
           <LicenseSwitch value={license} onChange={onLicenseChange} />
         ) : null}
         <Toast
           open={invited.open}
-          onClose={closeInvitedToast}
+          // On a Canvas board the toast is the state being shown, so it stays.
+          onClose={IS_EMBEDDED ? () => {} : closeInvitedToast}
           title={`${invited.count} team ${invited.count === 1 ? "member" : "members"} invited`}
         />
       </div>
@@ -726,8 +773,94 @@ function DialerWindow({
 // the tab's lifetime, and nothing inside App should be able to change it.
 const DIALER_WINDOW = readDialerWindowParams(window.location.search);
 
+/** The frame the Canvas last switched into prototype mode from. */
+const CANVAS_FRAME_KEY = "jclite:canvas-frame";
+
+/**
+ * Canvas ↔ prototype. Opening a frame loads its screen params and remounts
+ * the routes, so the prototype starts in that frame's state exactly as a
+ * fresh link would — without a page load, which would send it to the
+ * launcher. Shift+P flips back, landing the Canvas on the same frame.
+ */
 export default function App() {
+  const [mountKey, setMountKey] = useState(0);
+  const [, rerender] = useState(0);
+
+  const openFrame = useCallback((frame: CanvasFrame) => {
+    window.sessionStorage.setItem(CANVAS_FRAME_KEY, frame.id);
+    window.history.pushState({ fromCanvas: true }, "", frame.id);
+    loadScreen(frame.id);
+    setMountKey((key) => key + 1);
+  }, []);
+
+  const backToCanvas = useCallback(() => {
+    if ((window.history.state as { fromCanvas?: boolean } | null)?.fromCanvas) {
+      window.history.back();
+      return;
+    }
+    window.history.pushState({ fromLauncher: true }, "", "#canvas");
+    loadScreen("#canvas");
+    setMountKey((key) => key + 1);
+  }, []);
+
+  const inPrototype = !["canvas", "launcher"].includes(hashView());
+
+  useEffect(() => {
+    if (IS_EMBEDDED || DIALER_WINDOW) return;
+    const onPop = () => rerender((n) => n + 1);
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+      // The Canvas handles its own Shift+P (it knows which frame is selected).
+      if (e.shiftKey && e.code === "KeyP" && inPrototype) {
+        e.preventDefault();
+        backToCanvas();
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [backToCanvas, inPrototype]);
+
+  return (
+    <>
+      <AppRoutes
+        key={mountKey}
+        onOpenFrame={openFrame}
+        canvasFrame={window.sessionStorage.getItem(CANVAS_FRAME_KEY) ?? undefined}
+      />
+      {inPrototype && !IS_EMBEDDED && !DIALER_WINDOW ? (
+        <button
+          type="button"
+          onClick={backToCanvas}
+          className="fixed bottom-4 left-4 z-[999] inline-flex items-center gap-2 rounded-full bg-tooltip-dark-bg px-3 py-2 text-label-sm text-white shadow-300 outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
+          Canvas
+          <kbd className="rounded-sm bg-white/15 px-1.5 font-mono text-label-xs">Shift P</kbd>
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+function AppRoutes({
+  onOpenFrame,
+  canvasFrame,
+}: {
+  onOpenFrame: (frame: CanvasFrame) => void;
+  canvasFrame?: string;
+}) {
   const [view, setView] = useState<AppView>(viewFromHash);
+
+  // A deep link's screen params set the *starting* state only. Spend them once
+  // the prototype has mounted in it, so moving around afterwards is unchanged.
+  useEffect(() => {
+    consumeScreenParams();
+    revealLinkedLock();
+  }, []);
 
   useEffect(() => {
     const sync = () => setView(viewFromHash());
@@ -764,8 +897,13 @@ export default function App() {
         onStartDesktopApp={() => openView("desktop-lite")}
         onStartMobileApp={() => openView("mobile-lite")}
         onStartSalesDialerApp={() => openView("sales-dialer-lite")}
+        onOpenCanvas={() => openView("canvas")}
       />
     );
+  }
+
+  if (view === "canvas") {
+    return <PrototypeCanvas onHome={goHome} onOpenFrame={onOpenFrame} initialFrame={canvasFrame} />;
   }
 
   if (view === "lite" || view === "view-only" || view === "license-admin") {
@@ -796,15 +934,18 @@ export default function App() {
     return (
       <>
         <MobileAppPrototype license={license} />
-        <LicenseSwitch
-          anchor="bottom"
-          value={license}
-          onChange={(next) => {
-            const key: AppView = next === "lite" ? "mobile-lite" : "mobile-view-only";
-            window.history.replaceState(window.history.state, "", `#${key}`);
-            setView(key);
-          }}
-        />
+        {/* A Canvas frame already says which license it shows. */}
+        {IS_EMBEDDED ? null : (
+          <LicenseSwitch
+            anchor="bottom"
+            value={license}
+            onChange={(next) => {
+              const key: AppView = next === "lite" ? "mobile-lite" : "mobile-view-only";
+              window.history.replaceState(window.history.state, "", `#${key}`);
+              setView(key);
+            }}
+          />
+        )}
       </>
     );
   }
