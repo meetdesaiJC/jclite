@@ -97,7 +97,7 @@ function WindowTitleBar({ title, onClose }: { title: string; onClose: () => void
  * password would have worked.
  */
 function LoginCard() {
-  // A Canvas link can open straight onto the refusal (screenState.ts).
+  // A deep link can open straight onto the refusal (screenState.ts).
   const [refused, setRefused] = React.useState(() => screenParam("state") === "blocked");
   // "filled" shows the form with credentials in, the moment before Sign in;
   // "blocked" is what follows it. Both link-only (screenState.ts).

@@ -77,7 +77,7 @@ export function BillingPage() {
   const total = PLAN_CHARGE_KEYS.reduce((sum, key) => sum + planChargeTotal(key), 0);
   // The modal remembers its last tab while closed so the exit animation
   // doesn't flash back to the first one.
-  // A Canvas link can open Plan details on its first tab (screenState.ts).
+  // A deep link can open Plan details on its first tab (screenState.ts).
   const [breakdownOpen, setBreakdownOpen] = React.useState(() => screenParam("breakdown") === "1");
   const [breakdownTab, setBreakdownTab] = React.useState<PlanChargeKey>("team-members");
   const openBreakdown = (key: PlanChargeKey) => {

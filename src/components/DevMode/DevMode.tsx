@@ -771,7 +771,7 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
     return () => cancelAnimationFrame(frame);
   }, [enabled, hovered, selected]);
 
-  // Inside a Canvas frame the frame is inert; inspect it by opening it.
+  // Inside an embedded frame the frame is inert; inspect it by opening it.
   if (IS_EMBEDDED) return null;
 
   if (!enabled) {

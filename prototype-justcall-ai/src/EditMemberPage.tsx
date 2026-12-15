@@ -88,7 +88,7 @@ export function EditMemberPage({
   };
   const license = licenseOf(member);
   const [form, setForm] = useState(initial);
-  // A Canvas link can open on a section (screenState.ts).
+  // A deep link can open on a section (screenState.ts).
   const [section, setSection] = useState<Section>(() =>
     SECTIONS.some((s) => s.key === screenParam("section")) ? (screenParam("section") as Section) : "basic"
   );

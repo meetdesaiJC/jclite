@@ -6,7 +6,6 @@ export * from "./components/Avatar";
 export * from "./components/Badge";
 export * from "./components/Banner";
 export * from "./components/Button";
-export * from "./components/Canvas";
 export * from "./components/Checkbox";
 export * from "./components/Chip";
 export * from "./components/Counter";

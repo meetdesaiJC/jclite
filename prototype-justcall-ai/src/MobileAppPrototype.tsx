@@ -270,13 +270,13 @@ function CallDetail({
   onBack: () => void;
 }) {
   useFullScreen();
-  // Starting state can come from a Canvas link (screenState.ts).
+  // Starting state can come from a deep link (screenState.ts).
   const [tab, setTab] = React.useState(() => screenParam("detail") ?? "info");
   const [playing, setPlaying] = React.useState(false);
   const [outcome, setOutcome] = React.useState<string | null>(null);
   const [picking, setPicking] = React.useState(() => screenParam("sheet") === "disposition");
   // The picker sits below the fold, so a link that opens it also scrolls to
-  // it. By hand, not scrollIntoView: inside a Canvas frame that would scroll
+  // it. By hand, not scrollIntoView: inside an embedded frame that would scroll
   // the board around the frame too.
   const outcomeRef = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
@@ -1427,7 +1427,7 @@ export function MobileAppPrototype({ license }: { license: License }) {
             key={lockToast.key}
             open={lockToast.open}
             onClose={closeLockToast}
-            // On a Canvas board the toast is the state being shown, so it stays.
+            // In an embedded frame the toast is the state being shown, so it stays.
             persistent={IS_EMBEDDED}
             title={lockToast.lock.reason ?? LICENSE_LOCK_REASON}
           >
