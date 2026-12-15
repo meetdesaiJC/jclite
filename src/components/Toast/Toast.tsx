@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { dsAttrs } from "@/lib/devMode";
 import { Alert, type AlertProps } from "@/components/Alert";
 import { useToastPhase } from "./useToastPhase";
 
@@ -46,6 +47,7 @@ export function Toast({
       ref={ref}
       role="status"
       data-state={phase}
+      {...dsAttrs("Toast", { variant, persistent })}
       // Below the 60px GlobalHeader, never over it: the header carries the
       // admin's status, profile and live-call controls.
       className={cn("toast-panel fixed top-[72px] right-6 z-50 w-max max-w-[min(100vw-48px,360px)]", className)}

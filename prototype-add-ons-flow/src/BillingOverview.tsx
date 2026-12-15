@@ -3,6 +3,7 @@ import { Sidenav, IconOverviewEye, IconInvoiceDoc, IconPricingCard, IconUsageBal
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { Button, buttonVariants } from "@/components/Button";
 import { cn } from "@/lib/utils";
+import { useInspecting } from "@/lib/devMode";
 import { Tag } from "@/components/Tag";
 import { Alert } from "@/components/Alert";
 import {
@@ -187,27 +188,30 @@ export function BillingOverview({
     return () => cancelAnimationFrame(raf);
   }, [showSuccessToast]);
 
+  // Dev Mode holds the countdown outright; hovering mustn't restart it.
+  const inspecting = useInspecting();
+
   const startCountdown = React.useCallback(() => {
     countdownStartedAtRef.current = Date.now();
     dismissTimerRef.current = setTimeout(() => setToastPhase("exiting"), remainingMsRef.current);
   }, []);
 
   const pauseCountdown = React.useCallback(() => {
-    if (toastPhase !== "open") return;
+    if (toastPhase !== "open" || inspecting) return;
     clearTimeout(dismissTimerRef.current);
     remainingMsRef.current -= Date.now() - countdownStartedAtRef.current;
-  }, [toastPhase]);
+  }, [toastPhase, inspecting]);
 
   const resumeCountdown = React.useCallback(() => {
-    if (toastPhase !== "open" || remainingMsRef.current <= 0) return;
+    if (toastPhase !== "open" || inspecting || remainingMsRef.current <= 0) return;
     startCountdown();
-  }, [toastPhase, startCountdown]);
+  }, [toastPhase, inspecting, startCountdown]);
 
   React.useEffect(() => {
-    if (toastPhase !== "open") return;
+    if (toastPhase !== "open" || inspecting) return;
     startCountdown();
     return () => clearTimeout(dismissTimerRef.current);
-  }, [toastPhase, startCountdown]);
+  }, [toastPhase, inspecting, startCountdown]);
 
   React.useEffect(() => {
     if (toastPhase !== "exiting") return;

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
+import { useInspecting } from "@/lib/devMode";
 import { Alert } from "@/components/Alert";
 import { Avatar, type AvatarColor } from "@/components/Avatar";
 import { Button } from "@/components/Button";
@@ -208,11 +209,12 @@ export function useLiveAssist({
     }
   }, [panelOpen, messages.length]);
 
+  const inspecting = useInspecting();
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || inspecting) return;
     const timer = window.setTimeout(() => setToast(null), TOAST_MS);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [toast, inspecting]);
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;

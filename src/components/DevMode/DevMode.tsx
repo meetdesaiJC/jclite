@@ -13,7 +13,7 @@ import {
   textStyle,
   type TokenMatch,
 } from "@/lib/figmaTokens";
-import { figmaLibraryOf, type FigmaLibrary } from "@/lib/devMode";
+import { figmaLibraryOf, setInspecting, type FigmaLibrary } from "@/lib/devMode";
 import { MobileIcon, mobileIconMeta, type MobileIconName } from "@/components/Mobile";
 import {
   IconArrowBackUp,
@@ -42,6 +42,9 @@ import { ICON_META } from "@/components/Icon/icons.meta.generated";
  * `dsAttrs`, `data-icon` from the icon generator), so a prototype needs no
  * changes to be inspectable. While off it attaches no listeners at all.
  *
+ * While on, toasts stop timing out (`useInspecting`), so one can be raised,
+ * frozen with Shift+D, and inspected at leisure.
+ *
  * Two Figma libraries feed it. The JustCall mobile screens carry
  * `data-figma-ds="mobile"`, and inside them names and links come from the
  * Mobile Design System; everything else is Design System 2.0.
@@ -61,6 +64,8 @@ const COPIED_DWELL_MS = 1500;
 const MAX_ASSETS = 24;
 
 const UI_ATTR = "data-devmode-ui";
+/** The panel's `w-80`. */
+const PANEL_WIDTH = 320;
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -78,6 +83,14 @@ function rectOf(el: Element | null): Rect | null {
   if (!el || !el.isConnected) return null;
   const r = el.getBoundingClientRect();
   return { top: r.top, left: r.left, width: r.width, height: r.height };
+}
+
+/** Whether a toast is on screen where the right-docked panel would cover it. */
+function toastUnderRightDock(): boolean {
+  return Array.from(document.querySelectorAll(".toast-panel")).some(
+    (toast) =>
+      toast.getBoundingClientRect().right > window.innerWidth - PANEL_WIDTH,
+  );
 }
 
 function isDevModeUi(node: EventTarget | null): boolean {
@@ -635,7 +648,7 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
   });
   // The panel covers part of the page, so it can sit on either edge —
   // a centered phone prototype on a small laptop needs it out of the way.
-  const [side, setSide] = React.useState<"left" | "right">(() => {
+  const [preferredSide, setPreferredSide] = React.useState<"left" | "right">(() => {
     try {
       return window.localStorage.getItem(SIDE_KEY) === "left"
         ? "left"
@@ -644,6 +657,15 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
       return "right";
     }
   });
+  // Toasts sit top-right, exactly where the panel docks by default. If one is
+  // up when Dev Mode opens, dock left this once; the saved choice is untouched.
+  const [avoidingToast, setAvoidingToast] = React.useState(false);
+  const side = avoidingToast ? "left" : preferredSide;
+  React.useLayoutEffect(() => {
+    setInspecting(enabled);
+    setAvoidingToast(enabled && toastUnderRightDock());
+    return () => setInspecting(false);
+  }, [enabled]);
   const [hovered, setHovered] = React.useState<Element | null>(null);
   const [selected, setSelected] = React.useState<Element | null>(null);
   const [hoverRect, setHoverRect] = React.useState<Rect | null>(null);
@@ -659,7 +681,7 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
       /* private mode: just don't remember */
     }
     try {
-      window.localStorage.setItem(SIDE_KEY, side);
+      window.localStorage.setItem(SIDE_KEY, preferredSide);
     } catch {
       /* ignore */
     }
@@ -667,7 +689,7 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
       setHovered(null);
       setSelected(null);
     }
-  }, [enabled, side]);
+  }, [enabled, preferredSide]);
 
   // Shift+D toggles from anywhere except while typing.
   React.useEffect(() => {
@@ -800,7 +822,10 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setSide((v) => (v === "right" ? "left" : "right"))}
+              onClick={() => {
+                setPreferredSide(side === "right" ? "left" : "right");
+                setAvoidingToast(false);
+              }}
               className="rounded-sm text-label-sm text-brand outline-none transition-colors hover:text-brand-hover focus-visible:ring-2 focus-visible:ring-brand/24"
             >
               {side === "right" ? "Dock left" : "Dock right"}
@@ -847,6 +872,11 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
               See which design-system component it is, its colours, type and
               spacing by their Figma token names, and download any icon inside
               it. The prototype ignores clicks while Dev Mode is on.
+            </p>
+            <p className="text-paragraph-md text-muted-foreground">
+              To inspect a toast, trigger it, then press{" "}
+              <kbd className="font-mono">Shift D</kbd> while it shows. It stays
+              until you turn Dev Mode off.
             </p>
             <p className="mt-2 text-paragraph-sm text-muted-foreground">
               <kbd className="font-mono">Shift D</kbd> toggles ·{" "}

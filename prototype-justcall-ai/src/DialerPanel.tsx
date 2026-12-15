@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
+import { useInspecting } from "@/lib/devMode";
 import { DURATION } from "@/lib/motion";
 import { Alert } from "@/components/Alert";
 import { Button } from "@/components/Button";
@@ -1056,14 +1057,15 @@ export function DialerPanel({
 
   // Nothing else dismisses it — the dialer under it is not a surface anyone
   // acknowledges — so it goes on its own.
+  const inspecting = useInspecting();
   useEffect(() => {
-    if (!droppedVoicemail) return;
+    if (!droppedVoicemail || inspecting) return;
     const timer = window.setTimeout(
       () => setDroppedVoicemail(null),
       VOICEMAIL_TOAST_MS
     );
     return () => window.clearTimeout(timer);
-  }, [droppedVoicemail]);
+  }, [droppedVoicemail, inspecting]);
 
   /**
    * The transferred call arrives a moment after the dialer opens, so the agent
