@@ -56,7 +56,6 @@ export interface DevModeProps {
 }
 
 const STORAGE_KEY = "jclite:dev-mode";
-const SIDE_KEY = "jclite:dev-mode-side";
 const SIZES: IconSize[] = [16, 20, 24];
 /** How long "Copied" holds before the copy button resets. */
 const COPIED_DWELL_MS = 1500;
@@ -66,6 +65,8 @@ const MAX_ASSETS = 24;
 const UI_ATTR = "data-devmode-ui";
 /** The panel's `w-80`. */
 const PANEL_WIDTH = 320;
+/** Gap left between the panel and a toast moved out from under it. */
+const TOAST_GAP = 16;
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -85,12 +86,27 @@ function rectOf(el: Element | null): Rect | null {
   return { top: r.top, left: r.left, width: r.width, height: r.height };
 }
 
-/** Whether a toast is on screen where the right-docked panel would cover it. */
-function toastUnderRightDock(): boolean {
-  return Array.from(document.querySelectorAll(".toast-panel")).some(
-    (toast) =>
-      toast.getBoundingClientRect().right > window.innerWidth - PANEL_WIDTH,
-  );
+/**
+ * Toasts sit top-right, exactly where the panel opens. Slide any it would
+ * cover clear of it, so they can still be inspected. Returns the undo.
+ */
+function moveToastsClearOfPanel(): () => void {
+  const limit = window.innerWidth - PANEL_WIDTH;
+  const moved: Array<{ toast: HTMLElement; previous: string }> = [];
+  document.querySelectorAll<HTMLElement>(".toast-panel").forEach((toast) => {
+    const { right } = toast.getBoundingClientRect();
+    if (right <= limit) return;
+    // `translate`, not `transform`: the toast's own motion owns `transform`.
+    // Add to any existing value, since some toasts centre themselves with it.
+    const current = getComputedStyle(toast).translate;
+    const [x, y = "0px"] = current === "none" ? ["0px"] : current.split(" ");
+    moved.push({ toast, previous: toast.style.translate });
+    toast.style.translate = `calc(${x} - ${right - limit + TOAST_GAP}px) ${y}`;
+  });
+  return () =>
+    moved.forEach(({ toast, previous }) => {
+      toast.style.translate = previous;
+    });
 }
 
 function isDevModeUi(node: EventTarget | null): boolean {
@@ -646,25 +662,13 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
       return false;
     }
   });
-  // The panel covers part of the page, so it can sit on either edge —
-  // a centered phone prototype on a small laptop needs it out of the way.
-  const [preferredSide, setPreferredSide] = React.useState<"left" | "right">(() => {
-    try {
-      return window.localStorage.getItem(SIDE_KEY) === "left"
-        ? "left"
-        : "right";
-    } catch {
-      return "right";
-    }
-  });
-  // Toasts sit top-right, exactly where the panel docks by default. If one is
-  // up when Dev Mode opens, dock left this once; the saved choice is untouched.
-  const [avoidingToast, setAvoidingToast] = React.useState(false);
-  const side = avoidingToast ? "left" : preferredSide;
   React.useLayoutEffect(() => {
     setInspecting(enabled);
-    setAvoidingToast(enabled && toastUnderRightDock());
-    return () => setInspecting(false);
+    const restoreToasts = enabled ? moveToastsClearOfPanel() : undefined;
+    return () => {
+      setInspecting(false);
+      restoreToasts?.();
+    };
   }, [enabled]);
   const [hovered, setHovered] = React.useState<Element | null>(null);
   const [selected, setSelected] = React.useState<Element | null>(null);
@@ -680,16 +684,11 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
     } catch {
       /* private mode: just don't remember */
     }
-    try {
-      window.localStorage.setItem(SIDE_KEY, preferredSide);
-    } catch {
-      /* ignore */
-    }
     if (!enabled) {
       setHovered(null);
       setSelected(null);
     }
-  }, [enabled, preferredSide]);
+  }, [enabled]);
 
   // Shift+D toggles from anywhere except while typing.
   React.useEffect(() => {
@@ -809,36 +808,21 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
       <aside
         {...{ [UI_ATTR]: "" }}
         aria-label="Dev Mode"
-        className={cn(
-          "fixed top-0 z-[1001] flex h-full w-80 flex-col border-line bg-white shadow-400",
-          side === "right" ? "right-0 border-l" : "left-0 border-r",
-        )}
+        className="fixed top-0 right-0 z-[1001] flex h-full w-80 flex-col border-l border-line bg-white shadow-400"
       >
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex items-center gap-2 text-foreground">
             <IconDevelopers size={20} />
             <h2 className="text-heading-lg">Dev Mode</h2>
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setPreferredSide(side === "right" ? "left" : "right");
-                setAvoidingToast(false);
-              }}
-              className="rounded-sm text-label-sm text-brand outline-none transition-colors hover:text-brand-hover focus-visible:ring-2 focus-visible:ring-brand/24"
-            >
-              {side === "right" ? "Dock left" : "Dock right"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnabled(false)}
-              aria-label="Turn off Dev Mode"
-              className="-m-1.5 rounded-md p-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <IconClose size={20} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setEnabled(false)}
+            aria-label="Turn off Dev Mode"
+            className="-m-1.5 rounded-md p-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <IconClose size={20} />
+          </button>
         </header>
 
         {selected ? (
