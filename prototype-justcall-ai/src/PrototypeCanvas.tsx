@@ -29,7 +29,7 @@ import { screenHref } from "@/lib/screenState";
 const WEB = { width: 1440, height: 900 };
 const DESKTOP = { width: 1280, height: 800 };
 // The phone shell plus the room the prototype keeps around it.
-const PHONE = { width: 440, height: 900 };
+const PHONE = { width: 440, height: 912 };
 
 /** Same path and query as this page, so frames load this very build. */
 const base = () => window.location.pathname + window.location.search;
@@ -501,7 +501,7 @@ const mobileLite: CanvasSection = {
         trigger: "Tapping a call",
         notes: [
           "Send SMS, Call, Add contact and View call transcript are muted.",
-          "Disposition, rating and notes stay editable for Lite — unchanged.",
+          "Outcome, rating, notes and assignee stay editable for Lite — unchanged.",
         ],
       },
     ),
@@ -521,7 +521,7 @@ const mobileLite: CanvasSection = {
       {
         title: "Add contact locked",
         status: "new",
-        trigger: "+ on Contacts",
+        trigger: "Add contact icon on Contacts",
         notes: [
           "Adding a contact is web app only, even for Lite. Editing stays open.",
         ],
@@ -560,17 +560,17 @@ const mobileViewOnly: CanvasSection = {
         status: "changed",
         trigger: "Tapping a call",
         notes: [
-          "Also muted for View-only: disposition, rating, notes and the ⋮ actions.",
+          "Also muted for View-only: outcome, rating, notes, assignee and the ⋮ actions.",
         ],
       },
     ),
     mobile(
       "mobile-view-only",
-      { call: "r1", locked: "Select call disposition" },
+      { call: "r1", locked: "Select call outcome" },
       {
-        title: "Disposition locked",
+        title: "Call outcome locked",
         status: "new",
-        trigger: "Call disposition row",
+        trigger: "Call outcome row",
       },
     ),
     mobile(

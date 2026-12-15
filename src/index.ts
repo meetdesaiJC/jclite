@@ -19,6 +19,7 @@ export * from "./components/Icon";
 export * from "./components/InputField";
 export * from "./components/LockedControl";
 export * from "./components/Menu";
+export * from "./components/Mobile";
 export * from "./components/Modal";
 export * from "./components/ProfileMenu";
 export * from "./components/Radio";

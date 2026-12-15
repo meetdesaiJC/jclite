@@ -19,6 +19,12 @@
   --shadow-600: 0 0 1px 0 rgba(48, 49, 51, 0.05),
     0 24px 40px 0 rgba(48, 49, 51, 0.08);
 
+  /* JustCall mobile (#101828) — Mobile Design System. The "up" steps cast
+     upwards: a bar or a toast lifts off the content above it. */
+  --shadow-mobile-1: 0 0 8px 0 rgba(16, 24, 40, 0.05);
+  --shadow-mobile-1-up: 0 -2px 16px 0 rgba(16, 24, 40, 0.05);
+  --shadow-mobile-2-up: 0 -6px 20px 0 rgba(16, 24, 40, 0.12);
+
   /* AI elevation (#673BFF) */
   --shadow-ai-100: 0 0 1px 0 rgba(103, 59, 255, 0.05),
     0 1px 1px 0 rgba(103, 59, 255, 0.1);
