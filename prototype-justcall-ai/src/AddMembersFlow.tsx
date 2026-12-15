@@ -456,7 +456,7 @@ function InviteeSummary({
 function seatsLeft(license: License) {
   if (license === "standard") return null;
   const { total, used } = LICENSE_SEATS[license];
-  return { // A Canvas link can show a license with every seat taken.
+  return { // A deep link can show a license with every seat taken.
     left: linkParam("full") === license ? 0 : total - used, total };
 }
 
@@ -564,7 +564,7 @@ function SetAccessStep({
                 key={option.key}
                 placement="top"
                 disabled={!short}
-                // A Canvas link can show this card's refusal open.
+                // A deep link can show this card's refusal open.
                 defaultOpen={short && screenParam("tip") === option.key}
                 className="flex h-full w-full"
                 // Interactive so the pointer can reach the CSM's email.
@@ -824,7 +824,7 @@ function emailsFromCsv(text: string) {
   return Array.from(new Set(found));
 }
 
-/** Invitees a Canvas link fills in, so the later steps name real people. */
+/** Invitees a deep link fills in, so the later steps name real people. */
 const SAMPLE_INVITEES = [
   "priya.rao@acme.com",
   "dev.patel@acme.com",
@@ -842,7 +842,7 @@ export function AddMembersFlow({
   /** Paid and invited; reports how many people were added. */
   onComplete: (count: number) => void;
 }) {
-  // A Canvas link can start the flow mid-way (screenState.ts): a step, the
+  // A deep link can start the flow mid-way (screenState.ts): a step, the
   // license picked, and a sample invitee so the later steps aren't empty.
   const linkedStep = screenParam("step");
   const [step, setStep] = useState<StepKey>(

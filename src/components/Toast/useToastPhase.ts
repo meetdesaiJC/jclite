@@ -1,5 +1,6 @@
 import * as React from "react";
 import { DURATION } from "@/lib/motion";
+import { useInspecting } from "@/lib/devMode";
 
 // How long it stays up. A dwell, not a transition, so it isn't on the motion
 // scale: long enough to read three or four words, short enough not to linger.
@@ -10,7 +11,8 @@ export type ToastPhase = "entering" | "open" | "exiting";
 /**
  * The lifecycle every toast shares, web or mobile: enter, wait out the
  * dwell, report through `onClose`, and stay mounted until the exit has
- * played. Put `phase` on `data-state` beside the `.toast-panel` class.
+ * played. The dwell holds while Dev Mode is on, so a dev can inspect the
+ * toast for as long as they need. Put `phase` on `data-state` beside the `.toast-panel` class.
  */
 export function useToastPhase<T extends HTMLElement>({
   open,
@@ -23,6 +25,7 @@ export function useToastPhase<T extends HTMLElement>({
 }): { phase: ToastPhase | null; ref: React.RefObject<T | null> } {
   const [phase, setPhase] = React.useState<ToastPhase | null>(open ? "entering" : null);
   const ref = React.useRef<T>(null);
+  const inspecting = useInspecting();
 
   React.useEffect(() => {
     if (open) {
@@ -48,10 +51,10 @@ export function useToastPhase<T extends HTMLElement>({
   }, [phase]);
 
   React.useEffect(() => {
-    if (!open || persistent) return;
+    if (!open || persistent || inspecting) return;
     const timer = window.setTimeout(onClose, TOAST_DWELL_MS);
     return () => window.clearTimeout(timer);
-  }, [open, persistent, onClose]);
+  }, [open, persistent, inspecting, onClose]);
 
   return { phase, ref };
 }

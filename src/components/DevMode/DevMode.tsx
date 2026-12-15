@@ -13,7 +13,7 @@ import {
   textStyle,
   type TokenMatch,
 } from "@/lib/figmaTokens";
-import { figmaLibraryOf, type FigmaLibrary } from "@/lib/devMode";
+import { figmaLibraryOf, setInspecting, type FigmaLibrary } from "@/lib/devMode";
 import { MobileIcon, mobileIconMeta, type MobileIconName } from "@/components/Mobile";
 import {
   IconArrowBackUp,
@@ -42,6 +42,9 @@ import { ICON_META } from "@/components/Icon/icons.meta.generated";
  * `dsAttrs`, `data-icon` from the icon generator), so a prototype needs no
  * changes to be inspectable. While off it attaches no listeners at all.
  *
+ * While on, toasts stop timing out (`useInspecting`), so one can be raised,
+ * frozen with Shift+D, and inspected at leisure.
+ *
  * Two Figma libraries feed it. The JustCall mobile screens carry
  * `data-figma-ds="mobile"`, and inside them names and links come from the
  * Mobile Design System; everything else is Design System 2.0.
@@ -53,7 +56,6 @@ export interface DevModeProps {
 }
 
 const STORAGE_KEY = "jclite:dev-mode";
-const SIDE_KEY = "jclite:dev-mode-side";
 const SIZES: IconSize[] = [16, 20, 24];
 /** How long "Copied" holds before the copy button resets. */
 const COPIED_DWELL_MS = 1500;
@@ -61,6 +63,10 @@ const COPIED_DWELL_MS = 1500;
 const MAX_ASSETS = 24;
 
 const UI_ATTR = "data-devmode-ui";
+/** The panel's `w-80`. */
+const PANEL_WIDTH = 320;
+/** Gap left between the panel and a toast moved out from under it. */
+const TOAST_GAP = 16;
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -78,6 +84,29 @@ function rectOf(el: Element | null): Rect | null {
   if (!el || !el.isConnected) return null;
   const r = el.getBoundingClientRect();
   return { top: r.top, left: r.left, width: r.width, height: r.height };
+}
+
+/**
+ * Toasts sit top-right, exactly where the panel opens. Slide any it would
+ * cover clear of it, so they can still be inspected. Returns the undo.
+ */
+function moveToastsClearOfPanel(): () => void {
+  const limit = window.innerWidth - PANEL_WIDTH;
+  const moved: Array<{ toast: HTMLElement; previous: string }> = [];
+  document.querySelectorAll<HTMLElement>(".toast-panel").forEach((toast) => {
+    const { right } = toast.getBoundingClientRect();
+    if (right <= limit) return;
+    // `translate`, not `transform`: the toast's own motion owns `transform`.
+    // Add to any existing value, since some toasts centre themselves with it.
+    const current = getComputedStyle(toast).translate;
+    const [x, y = "0px"] = current === "none" ? ["0px"] : current.split(" ");
+    moved.push({ toast, previous: toast.style.translate });
+    toast.style.translate = `calc(${x} - ${right - limit + TOAST_GAP}px) ${y}`;
+  });
+  return () =>
+    moved.forEach(({ toast, previous }) => {
+      toast.style.translate = previous;
+    });
 }
 
 function isDevModeUi(node: EventTarget | null): boolean {
@@ -633,17 +662,14 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
       return false;
     }
   });
-  // The panel covers part of the page, so it can sit on either edge —
-  // a centered phone prototype on a small laptop needs it out of the way.
-  const [side, setSide] = React.useState<"left" | "right">(() => {
-    try {
-      return window.localStorage.getItem(SIDE_KEY) === "left"
-        ? "left"
-        : "right";
-    } catch {
-      return "right";
-    }
-  });
+  React.useLayoutEffect(() => {
+    setInspecting(enabled);
+    const restoreToasts = enabled ? moveToastsClearOfPanel() : undefined;
+    return () => {
+      setInspecting(false);
+      restoreToasts?.();
+    };
+  }, [enabled]);
   const [hovered, setHovered] = React.useState<Element | null>(null);
   const [selected, setSelected] = React.useState<Element | null>(null);
   const [hoverRect, setHoverRect] = React.useState<Rect | null>(null);
@@ -658,16 +684,11 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
     } catch {
       /* private mode: just don't remember */
     }
-    try {
-      window.localStorage.setItem(SIDE_KEY, side);
-    } catch {
-      /* ignore */
-    }
     if (!enabled) {
       setHovered(null);
       setSelected(null);
     }
-  }, [enabled, side]);
+  }, [enabled]);
 
   // Shift+D toggles from anywhere except while typing.
   React.useEffect(() => {
@@ -750,7 +771,7 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
     return () => cancelAnimationFrame(frame);
   }, [enabled, hovered, selected]);
 
-  // Inside a Canvas frame the frame is inert; inspect it by opening it.
+  // Inside an embedded frame the frame is inert; inspect it by opening it.
   if (IS_EMBEDDED) return null;
 
   if (!enabled) {
@@ -787,33 +808,21 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
       <aside
         {...{ [UI_ATTR]: "" }}
         aria-label="Dev Mode"
-        className={cn(
-          "fixed top-0 z-[1001] flex h-full w-80 flex-col border-line bg-white shadow-400",
-          side === "right" ? "right-0 border-l" : "left-0 border-r",
-        )}
+        className="fixed top-0 right-0 z-[1001] flex h-full w-80 flex-col border-l border-line bg-white shadow-400"
       >
         <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
           <div className="flex items-center gap-2 text-foreground">
             <IconDevelopers size={20} />
             <h2 className="text-heading-lg">Dev Mode</h2>
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSide((v) => (v === "right" ? "left" : "right"))}
-              className="rounded-sm text-label-sm text-brand outline-none transition-colors hover:text-brand-hover focus-visible:ring-2 focus-visible:ring-brand/24"
-            >
-              {side === "right" ? "Dock left" : "Dock right"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnabled(false)}
-              aria-label="Turn off Dev Mode"
-              className="-m-1.5 rounded-md p-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <IconClose size={20} />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setEnabled(false)}
+            aria-label="Turn off Dev Mode"
+            className="-m-1.5 rounded-md p-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <IconClose size={20} />
+          </button>
         </header>
 
         {selected ? (
@@ -847,6 +856,11 @@ export function DevMode({ defaultEnabled }: DevModeProps) {
               See which design-system component it is, its colours, type and
               spacing by their Figma token names, and download any icon inside
               it. The prototype ignores clicks while Dev Mode is on.
+            </p>
+            <p className="text-paragraph-md text-muted-foreground">
+              To inspect a toast, trigger it, then press{" "}
+              <kbd className="font-mono">Shift D</kbd> while it shows. It stays
+              until you turn Dev Mode off.
             </p>
             <p className="mt-2 text-paragraph-sm text-muted-foreground">
               <kbd className="font-mono">Shift D</kbd> toggles ·{" "}

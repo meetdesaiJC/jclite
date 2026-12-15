@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { IconChevronDown, IconClose, IconSparkles } from "@/components/Icon";
 import { useDropdownPresence } from "@/components/Dropdown";
 import { cn } from "@/lib/utils";
+import { useInspecting } from "@/lib/devMode";
 import { HeaderEditableTitle } from "./HeaderEditableTitle";
 import {
   AI_WORDING_ACTIONS,
@@ -169,11 +170,12 @@ export function PlaybookEditor({
     }, 0);
   };
 
+  const inspecting = useInspecting();
   React.useEffect(() => {
-    if (!orderError) return;
+    if (!orderError || inspecting) return;
     const timer = window.setTimeout(() => setOrderError(false), 4000);
     return () => window.clearTimeout(timer);
-  }, [orderError]);
+  }, [orderError, inspecting]);
 
   const generateDraft = React.useCallback(
     (input: {

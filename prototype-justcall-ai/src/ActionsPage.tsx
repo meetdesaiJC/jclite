@@ -17,6 +17,7 @@ import {
   IconTeamManagement,
 } from "@/components/Icon";
 import { cn } from "@/lib/utils";
+import { useInspecting } from "@/lib/devMode";
 import {
   Table,
   TableHeader,
@@ -210,11 +211,12 @@ export function ActionsPage({
     );
   };
 
+  const inspecting = useInspecting();
   React.useEffect(() => {
-    if (!toast) return;
+    if (!toast || inspecting) return;
     const timer = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [toast, inspecting]);
 
   if (launch) {
     return (

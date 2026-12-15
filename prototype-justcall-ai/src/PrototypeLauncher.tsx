@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { IconArrowRight } from "@/components/Icon";
 import { VersionHistory } from "@/components/VersionHistory";
-import { Button } from "@/components/Button";
 import { BUILD_INFO } from "@/lib/buildInfo";
 
 /**
@@ -17,8 +16,6 @@ type PrototypeLauncherProps = {
   onStartDesktopApp?: () => void;
   onStartMobileApp?: () => void;
   onStartSalesDialerApp?: () => void;
-  /** Every screen and state on one board, for devs. */
-  onOpenCanvas?: () => void;
 };
 
 function PrototypeCard({
@@ -89,7 +86,6 @@ export function PrototypeLauncher({
   onStartDesktopApp,
   onStartMobileApp,
   onStartSalesDialerApp,
-  onOpenCanvas,
 }: PrototypeLauncherProps) {
   return (
     <div className="h-screen overflow-y-auto bg-white">
@@ -100,15 +96,7 @@ export function PrototypeLauncher({
           <h1 className="text-heading-xxxl text-foreground">
             Non Calling Licenses - JC Lite and View-only
           </h1>
-          <div className="flex items-center gap-2">
-            {/* For devs: every screen at once, instead of clicking through. */}
-            {onOpenCanvas && (
-              <Button variant="primary-outline" size="xs" onClick={onOpenCanvas}>
-                Open canvas
-              </Button>
-            )}
-            <VersionHistory build={BUILD_INFO} />
-          </div>
+          <VersionHistory build={BUILD_INFO} />
         </div>
 
         {/* Admin and the license experience sit side by side, so the one

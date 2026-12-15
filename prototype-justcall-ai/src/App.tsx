@@ -52,13 +52,10 @@ import {
 } from "./licenseLocks";
 import { TEAM_MEMBERS, type TeamMember } from "./teamMembersData";
 import { CrmInCallPrototype } from "./CrmInCallPrototype";
-import { PrototypeCanvas } from "./PrototypeCanvas";
-import { type CanvasFrame } from "@/components/Canvas";
 import {
   consumeScreenParams,
   hashView,
   IS_EMBEDDED,
-  loadScreen,
   revealLinkedLock,
   screenParam,
 } from "@/lib/screenState";
@@ -76,8 +73,6 @@ import {
  */
 type AppView =
   | "launcher"
-  /* Every screen and state, laid out as a board for devs. */
-  | "canvas"
   | "setup"
   | "setup-empty"
   | "in-call"
@@ -99,7 +94,6 @@ type AppView =
 
 const APP_VIEWS: readonly AppView[] = [
   "launcher",
-  "canvas",
   "setup",
   "setup-empty",
   "in-call",
@@ -487,7 +481,7 @@ function LicenseFlow({
   /** Switches between Lite and View-only; the admin flow has no switch. */
   onLicenseChange?: (license: License) => void;
 }) {
-  // A Canvas link can name the starting page (screenState.ts).
+  // A deep link can name the starting page (screenState.ts).
   const [page, setPage] = useState<LicensePage>(() => {
     const linked = screenParam("page");
     return linked && (LICENSE_PAGES as readonly string[]).includes(linked)
@@ -731,7 +725,7 @@ function LicenseFlow({
         ) : null}
         <Toast
           open={invited.open}
-          // On a Canvas board the toast is the state being shown, so it stays.
+          // In an embedded frame the toast is the state being shown, so it stays.
           onClose={IS_EMBEDDED ? () => {} : closeInvitedToast}
           title={`${invited.count} team ${invited.count === 1 ? "member" : "members"} invited`}
         />
@@ -773,86 +767,7 @@ function DialerWindow({
 // the tab's lifetime, and nothing inside App should be able to change it.
 const DIALER_WINDOW = readDialerWindowParams(window.location.search);
 
-/** The frame the Canvas last switched into prototype mode from. */
-const CANVAS_FRAME_KEY = "jclite:canvas-frame";
-
-/**
- * Canvas ↔ prototype. Opening a frame loads its screen params and remounts
- * the routes, so the prototype starts in that frame's state exactly as a
- * fresh link would — without a page load, which would send it to the
- * launcher. Shift+P flips back, landing the Canvas on the same frame.
- */
 export default function App() {
-  const [mountKey, setMountKey] = useState(0);
-  const [, rerender] = useState(0);
-
-  const openFrame = useCallback((frame: CanvasFrame) => {
-    window.sessionStorage.setItem(CANVAS_FRAME_KEY, frame.id);
-    window.history.pushState({ fromCanvas: true }, "", frame.id);
-    loadScreen(frame.id);
-    setMountKey((key) => key + 1);
-  }, []);
-
-  const backToCanvas = useCallback(() => {
-    if ((window.history.state as { fromCanvas?: boolean } | null)?.fromCanvas) {
-      window.history.back();
-      return;
-    }
-    window.history.pushState({ fromLauncher: true }, "", "#canvas");
-    loadScreen("#canvas");
-    setMountKey((key) => key + 1);
-  }, []);
-
-  const inPrototype = !["canvas", "launcher"].includes(hashView());
-
-  useEffect(() => {
-    if (IS_EMBEDDED || DIALER_WINDOW) return;
-    const onPop = () => rerender((n) => n + 1);
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
-      // The Canvas handles its own Shift+P (it knows which frame is selected).
-      if (e.shiftKey && e.code === "KeyP" && inPrototype) {
-        e.preventDefault();
-        backToCanvas();
-      }
-    };
-    window.addEventListener("popstate", onPop);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("popstate", onPop);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [backToCanvas, inPrototype]);
-
-  return (
-    <>
-      <AppRoutes
-        key={mountKey}
-        onOpenFrame={openFrame}
-        canvasFrame={window.sessionStorage.getItem(CANVAS_FRAME_KEY) ?? undefined}
-      />
-      {inPrototype && !IS_EMBEDDED && !DIALER_WINDOW ? (
-        <button
-          type="button"
-          onClick={backToCanvas}
-          className="fixed bottom-4 left-4 z-[999] inline-flex items-center gap-2 rounded-full bg-tooltip-dark-bg px-3 py-2 text-label-sm text-white shadow-300 outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand/40"
-        >
-          Canvas
-          <kbd className="rounded-sm bg-white/15 px-1.5 font-mono text-label-xs">Shift P</kbd>
-        </button>
-      ) : null}
-    </>
-  );
-}
-
-function AppRoutes({
-  onOpenFrame,
-  canvasFrame,
-}: {
-  onOpenFrame: (frame: CanvasFrame) => void;
-  canvasFrame?: string;
-}) {
   const [view, setView] = useState<AppView>(viewFromHash);
 
   // A deep link's screen params set the *starting* state only. Spend them once
@@ -897,13 +812,8 @@ function AppRoutes({
         onStartDesktopApp={() => openView("desktop-lite")}
         onStartMobileApp={() => openView("mobile-lite")}
         onStartSalesDialerApp={() => openView("sales-dialer-lite")}
-        onOpenCanvas={() => openView("canvas")}
       />
     );
-  }
-
-  if (view === "canvas") {
-    return <PrototypeCanvas onHome={goHome} onOpenFrame={onOpenFrame} initialFrame={canvasFrame} />;
   }
 
   if (view === "lite" || view === "view-only" || view === "license-admin") {
@@ -934,7 +844,7 @@ function AppRoutes({
     return (
       <>
         <MobileAppPrototype license={license} />
-        {/* A Canvas frame already says which license it shows. */}
+        {/* An embedded frame shows one fixed license. */}
         {IS_EMBEDDED ? null : (
           <LicenseSwitch
             anchor="bottom"
