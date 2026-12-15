@@ -44,3 +44,18 @@ import { IconSearch, IconClose } from "@/components/Icon";
 <IconSearch size={24} className="size-6" />
 <IconClose size={16} className="size-4" />
 ```
+
+## Mobile icons
+
+The JustCall mobile screens use a second set, from the **Mobile Design
+System** Figma file, through `MobileIcon` in `@/components/Mobile`.
+
+```
+scripts/icons/mobile.manifest.json          # slug → Figma name and node ids
+src/icons/mobile-svg/{slug}/{16|20|24}.svg  # exported, currentColor
+src/components/Mobile/mobileIcons.generated.tsx
+```
+
+There is no pull script. To add an icon, ask Claude Code to export it from
+Figma, or save the three SVGs yourself with `currentColor`; add its manifest
+entry, then run `npm run icons:generate-mobile`.

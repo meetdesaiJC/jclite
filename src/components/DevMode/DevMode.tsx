@@ -4,14 +4,17 @@ import { createRoot } from "react-dom/client";
 import { cn } from "@/lib/utils";
 import { IS_EMBEDDED } from "@/lib/screenState";
 import {
-  FIGMA_DS,
+  FIGMA_FILES,
   colorToken,
+  figmaNodeUrl,
   radiusToken,
   shadowToken,
   spacingToken,
   textStyle,
   type TokenMatch,
 } from "@/lib/figmaTokens";
+import { figmaLibraryOf, type FigmaLibrary } from "@/lib/devMode";
+import { MobileIcon, mobileIconMeta, type MobileIconName } from "@/components/Mobile";
 import {
   IconArrowBackUp,
   IconCheck,
@@ -22,11 +25,7 @@ import {
   IconExternalLink,
 } from "@/components/Icon";
 import type { IconSize } from "@/components/Icon";
-import {
-  ICON_FIGMA_FILE_KEY,
-  ICON_META,
-  type IconMeta,
-} from "@/components/Icon/icons.meta.generated";
+import { ICON_META } from "@/components/Icon/icons.meta.generated";
 
 /**
  * DevMode — the prototype's answer to Figma's Dev Mode.
@@ -42,6 +41,10 @@ import {
  * It reads labels the design system leaves on its own output (`data-ds` from
  * `dsAttrs`, `data-icon` from the icon generator), so a prototype needs no
  * changes to be inspectable. While off it attaches no listeners at all.
+ *
+ * Two Figma libraries feed it. The JustCall mobile screens carry
+ * `data-figma-ds="mobile"`, and inside them names and links come from the
+ * Mobile Design System; everything else is Design System 2.0.
  */
 
 export interface DevModeProps {
@@ -99,8 +102,58 @@ function layerName(el: Element): string {
   return el.tagName.toLowerCase();
 }
 
-function figmaUrl(nodeId: string) {
-  return `https://www.figma.com/design/${ICON_FIGMA_FILE_KEY}/Design-System-2.0?node-id=${nodeId.replace(":", "-")}&m=dev`;
+/** An icon as Dev Mode needs it, whichever library drew it. */
+type IconAsset = {
+  library: FigmaLibrary;
+  name: string;
+  figma: Partial<Record<IconSize, string>>;
+  render: (size: IconSize) => React.ReactElement;
+  /** JSX a dev pastes to get this icon. */
+  code: (size: number) => string;
+};
+
+/** Phone icons come from their own library (`MobileIcon`), under their own slugs. */
+function iconAsset(svg: Element): IconAsset | null {
+  const slug = svg.getAttribute("data-icon") ?? "";
+  if (svg.getAttribute("data-icon-set") === "mobile") {
+    const meta = mobileIconMeta(slug);
+    if (!meta) return null;
+    return {
+      ...meta,
+      library: "mobile",
+      render: (size) => <MobileIcon name={slug as MobileIconName} size={size} />,
+      code: (size) => `<MobileIcon name="${slug}" size={${size}} />`,
+    };
+  }
+  const meta = ICON_META[slug];
+  if (!meta) return null;
+  return {
+    library: "web",
+    name: meta.name,
+    figma: meta.figma,
+    render: (size) => <meta.component size={size} />,
+    code: (size) => `<${meta.componentName} size={${size}} />`,
+  };
+}
+
+function FigmaLink({
+  library,
+  node,
+}: {
+  library: FigmaLibrary;
+  node: string;
+}) {
+  return (
+    <a
+      href={figmaNodeUrl(library, node)}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex w-fit items-center gap-1 rounded-sm text-label-sm text-brand outline-none transition-colors hover:text-brand-hover focus-visible:ring-2 focus-visible:ring-brand/24"
+    >
+      Open in {FIGMA_FILES[library].name}
+      <IconExternalLink size={16} />
+    </a>
+  );
 }
 
 /**
@@ -108,16 +161,17 @@ function figmaUrl(nodeId: string) {
  * same paths, and the default foreground colour baked in instead of
  * `currentColor`, which native asset importers don't understand.
  */
-function iconSvgMarkup(meta: IconMeta, size: IconSize): string {
+function iconSvgMarkup(icon: IconAsset, size: IconSize): string {
   const host = document.createElement("div");
   const root = createRoot(host);
-  flushSync(() => root.render(<meta.component size={size} />));
+  flushSync(() => root.render(icon.render(size)));
   const svg = host.querySelector("svg");
   let markup = "";
   if (svg) {
     svg.removeAttribute("aria-hidden");
     svg.removeAttribute("data-icon");
     svg.removeAttribute("data-icon-size");
+    svg.removeAttribute("data-icon-set");
     const foreground = getComputedStyle(document.documentElement)
       .getPropertyValue("--color-foreground")
       .trim();
@@ -199,7 +253,8 @@ function ComponentSection({
       <Section title="Component">
         <p className="text-label-md text-foreground">Icon</p>
         <p className="text-paragraph-sm text-muted-foreground">
-          From the icon library — see Assets below to download it.
+          From {FIGMA_FILES[iconAsset(el)?.library ?? "web"].name} — see Assets
+          below to download it.
         </p>
       </Section>
     );
@@ -209,6 +264,7 @@ function ComponentSection({
   if (!owner) return null;
   const props =
     owner.getAttribute("data-ds-props")?.split(" ").filter(Boolean) ?? [];
+  const [library, node] = owner.getAttribute("data-ds-figma")?.split("/") ?? [];
   return (
     <Section title="Component">
       <div className="flex items-center justify-between gap-2">
@@ -237,6 +293,7 @@ function ComponentSection({
           ))}
         </div>
       )}
+      {node && <FigmaLink library={library as FigmaLibrary} node={node} />}
     </Section>
   );
 }
@@ -324,6 +381,7 @@ function sideRows(
 }
 
 function LayoutSection({ el }: { el: Element }) {
+  const library = figmaLibraryOf(el);
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
   const padding = ["top", "right", "bottom", "left"].map((s) =>
@@ -345,18 +403,18 @@ function LayoutSection({ el }: { el: Element }) {
           <TokenRow
             key={row.label}
             label={row.label}
-            match={spacingToken(row.value)}
+            match={spacingToken(row.value, library)}
           />
         ))}
       {gaps.map((g, i) => (
         <TokenRow
           key={g}
           label={gaps.length > 1 ? (i ? "Column gap" : "Row gap") : "Gap"}
-          match={spacingToken(g)}
+          match={spacingToken(g, library)}
         />
       ))}
       {parseFloat(cs.borderTopLeftRadius) > 0 && (
-        <TokenRow label="Radius" match={radiusToken(cs.borderTopLeftRadius)} />
+        <TokenRow label="Radius" match={radiusToken(cs.borderTopLeftRadius, library)} />
       )}
     </Section>
   );
@@ -389,28 +447,29 @@ function textSource(el: Element): Element | "mixed" | null {
 }
 
 function StyleSection({ el }: { el: Element }) {
+  const library = figmaLibraryOf(el);
   const cs = getComputedStyle(el);
   const isIcon = el.matches("svg");
   const source = isIcon ? null : textSource(el);
   const textCs = source && source !== "mixed" ? getComputedStyle(source) : null;
   const hasText = Boolean(textCs);
-  const fill = colorToken(cs.backgroundColor, "bg");
+  const fill = colorToken(cs.backgroundColor, "bg", library);
   const borderWidth = parseFloat(cs.borderTopWidth);
   const border =
     borderWidth > 0 && cs.borderTopStyle !== "none"
-      ? colorToken(cs.borderTopColor, "border")
+      ? colorToken(cs.borderTopColor, "border", library)
       : null;
   const fg = isIcon
-    ? colorToken(cs.color, "icon")
+    ? colorToken(cs.color, "icon", library)
     : textCs
-      ? colorToken(textCs.color, "text")
+      ? colorToken(textCs.color, "text", library)
       : null;
-  const shadow = shadowToken(cs.boxShadow);
+  const shadow = shadowToken(cs.boxShadow, library);
   if (!hasText && source !== "mixed" && !fill && !border && !fg && !shadow)
     return null;
   return (
     <Section title="Style">
-      {textCs && <TokenRow label="Text style" match={textStyle(textCs)} />}
+      {textCs && <TokenRow label="Text style" match={textStyle(textCs, library)} />}
       {source === "mixed" && <Row label="Text">Mixed · select a line</Row>}
       {fg && (
         <TokenRow
@@ -429,7 +488,7 @@ function StyleSection({ el }: { el: Element }) {
       )}
       {shadow && <TokenRow label="Shadow" match={shadow} />}
       <p className="text-paragraph-sm text-muted-foreground">
-        Names as in {FIGMA_DS.name}. Click one to copy it.
+        Names as in {FIGMA_FILES[library].name}. Click one to copy it.
       </p>
     </Section>
   );
@@ -437,23 +496,22 @@ function StyleSection({ el }: { el: Element }) {
 
 function AssetRow({ svg }: { svg: SVGSVGElement }) {
   const slug = svg.getAttribute("data-icon") ?? "";
-  const meta = ICON_META[slug];
+  const icon = iconAsset(svg);
   const used = Number(svg.getAttribute("data-icon-size")) as IconSize;
   const { copied, copy } = useCopy();
-  if (!meta) return null;
-  const Preview = meta.component;
-  const code = `<${meta.componentName} size={${used}} />`;
-  const usedNode = meta.figma[used];
+  if (!icon) return null;
+  const code = icon.code(used);
+  const usedNode = icon.figma[used];
 
   return (
     <li className="flex flex-col gap-2 rounded-md border border-line p-3">
       <div className="flex items-center gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-secondary-bg text-foreground">
-          <Preview size={SIZES.includes(used) ? used : 24} />
+          {icon.render(SIZES.includes(used) ? used : 24)}
         </span>
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-label-md text-foreground">
-            {meta.name}
+            {icon.name}
           </span>
           <span className="text-paragraph-sm text-muted-foreground">
             {SIZES.includes(used)
@@ -472,7 +530,7 @@ function AssetRow({ svg }: { svg: SVGSVGElement }) {
             key={size}
             type="button"
             onClick={() =>
-              download(`${slug}-${size}.svg`, iconSvgMarkup(meta, size))
+              download(`${slug}-${size}.svg`, iconSvgMarkup(icon, size))
             }
             className={cn(
               "inline-flex h-7 items-center gap-1 rounded-sm border px-2 text-label-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand/24",
@@ -480,7 +538,7 @@ function AssetRow({ svg }: { svg: SVGSVGElement }) {
                 ? "border-brand bg-brand-subtle text-brand hover:bg-brand-subtle"
                 : "border-line text-foreground hover:bg-surface-hover",
             )}
-            aria-label={`Download ${meta.name} ${size}px SVG`}
+            aria-label={`Download ${icon.name} ${size}px SVG`}
           >
             <IconDownload size={16} />
             {size}
@@ -489,17 +547,7 @@ function AssetRow({ svg }: { svg: SVGSVGElement }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        {usedNode && (
-          <a
-            href={figmaUrl(usedNode)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-sm text-label-sm text-brand outline-none transition-colors hover:text-brand-hover focus-visible:ring-2 focus-visible:ring-brand/24"
-          >
-            Open in Figma
-            <IconExternalLink size={16} />
-          </a>
-        )}
+        {usedNode && <FigmaLink library={icon.library} node={usedNode} />}
         <button
           type="button"
           onClick={() => copy("code", code)}
@@ -520,7 +568,7 @@ function AssetsSection({ el }: { el: Element }) {
   // One row per icon-and-size: a list of ten identical phone icons helps nobody.
   const seen = new Set<string>();
   const unique = icons.filter((svg) => {
-    const key = `${svg.getAttribute("data-icon")}/${svg.getAttribute("data-icon-size")}`;
+    const key = `${svg.getAttribute("data-icon-set") ?? "web"}/${svg.getAttribute("data-icon")}/${svg.getAttribute("data-icon-size")}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

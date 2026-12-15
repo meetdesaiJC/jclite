@@ -71,4 +71,28 @@
   --text-label-xs: 0.625rem; /* 10 / 14 — Medium */
   --text-label-xs--line-height: 0.875rem;
   --text-label-xs--font-weight: 500;
+
+  /* JustCall mobile — the Mobile Design System's own steps. Only the ones
+     DS 2.0 has no match for: the phone sets 14px text on a 22px line, and
+     its page titles in Cal Sans. Everything else on mobile reuses the
+     tokens above (Heading 1 is heading-xxl, Button lg is label-md …). */
+  --text-mobile-display: 1.5rem; /* 24 / 32 — pair with font-display */
+  --text-mobile-display--line-height: 2rem;
+  --text-mobile-display--letter-spacing: 0.5px;
+  /* Cal Sans ships one weight, already bold. Asking for 600 would make the
+     browser smear a fake bold over it. */
+  --text-mobile-display--font-weight: 400;
+
+  --text-mobile-heading-3: 0.875rem; /* 14 / 22 — Medium */
+  --text-mobile-heading-3--line-height: 1.375rem;
+  --text-mobile-heading-3--font-weight: 500;
+
+  --text-mobile-body-md: 0.875rem; /* 14 / 22 — Regular */
+  --text-mobile-body-md--line-height: 1.375rem;
+  --text-mobile-body-md--font-weight: 400;
+
+  --text-mobile-caption: 0.625rem; /* 10 / 12 — Regular */
+  --text-mobile-caption--line-height: 0.75rem;
+  --text-mobile-caption--letter-spacing: 0.2px;
+  --text-mobile-caption--font-weight: 400;
 }

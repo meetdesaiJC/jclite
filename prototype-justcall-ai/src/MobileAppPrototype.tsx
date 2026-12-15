@@ -9,43 +9,25 @@ import {
   NO_ACTIONS_LOCK,
   type Lock,
 } from "@/components/LockedControl";
-import { Toast } from "@/components/Toast";
 import { Checkbox } from "@/components/Checkbox";
 import {
-  IconArchive,
-  IconBookmark,
-  IconBrandWhatsapp,
-  IconCheck,
-  IconChecks,
-  IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
-  IconCircleCheck,
-  IconClock,
-  IconClose,
-  IconContacts,
-  IconCopy,
-  IconDotsVertical,
-  IconDownload,
-  IconFile,
-  IconFilter,
-  IconMessage2,
-  IconMessages,
-  IconMicrophone,
-  IconNote,
-  IconPhone,
-  IconPhoneIncoming,
-  IconPhoneOutgoing,
-  IconPlayerPlay,
-  IconPlus,
-  IconSearch,
-  IconSend,
-  IconSparkles,
-  IconTag,
-  IconUser,
-  IconUserX,
-  IconUsersGroup,
-} from "@/components/Icon";
+  MobileAppBar,
+  MobileAvatar,
+  MobileBottomNav,
+  MobileButton,
+  MobileCallTypeAvatar,
+  MobileHomeIndicator,
+  MobileIcon,
+  MobileIconButton,
+  MobileInlineButton,
+  MobileSearchField,
+  MobileStatusBar,
+  MobileTabs,
+  MobileTag,
+  MobileToast,
+  type MobileCallType,
+  type MobileNavItem,
+} from "@/components/Mobile";
 import { mobileAppLocks, type License, type MobileAppLocks } from "./licenseLocks";
 import {
   MOBILE_CALL_INSIGHTS,
@@ -69,10 +51,11 @@ import usFlag from "./assets/dialer/us-flag.svg";
  * reports every other failed action — not a tooltip, which a phone has no
  * hover to discover and a thumb covers the moment it opens.
  *
- * The mobile app already ships on the new design language (the "Mobile UI DS
- * Migration" Figma), so unlike the older-looking apps it is drawn straight
- * from DS tokens: Heading 1 is text-heading-xxl, names are text-label-md,
- * body is text-paragraph-md / -sm.
+ * Drawn from the Mobile Design System in Figma, to the "Non-Calling Licenses"
+ * hand-off screens: the bottom nav, toast, icons and controls all come from
+ * `@/components/Mobile`, and `data-figma-ds="mobile"` on the phone makes Dev
+ * Mode name and link everything inside it to that file. Screens the hand-off
+ * doesn't draw (AI Insights, the SMS list, the sheets) use the same parts.
  *
  * It opens on Recents rather than the dialer: the dialer is the one screen
  * where nothing works for these licenses.
@@ -130,140 +113,48 @@ function Gate({
   );
 }
 
-/** A tappable icon. Locked, it mutes and stops reacting. */
-const ICON_TAP =
-  "flex size-10 shrink-0 items-center justify-center rounded-full text-brand outline-none transition-colors hover:bg-brand-subtle focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-transparent";
+/** The grey band between cards on a pushed screen, as a section title. */
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h4 className="px-4 pt-6 pb-3 text-mobile-heading-3 text-foreground">{children}</h4>;
+}
 
-/** Production's round, lightly raised header buttons. */
-const PILL_BUTTON =
-  "flex h-12 min-w-12 items-center justify-center gap-1 rounded-full border border-line bg-white px-3 text-foreground shadow-100 outline-none transition-colors hover:bg-secondary-bg focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg data-[locked=true]:shadow-none data-[locked=true]:hover:bg-white";
+/** Room at the foot of a pushed screen, so the last row clears the home bar. */
+function HomeBarSpace() {
+  return <div className="h-[58px] shrink-0" />;
+}
 
-function PageTitle({ title, trailing }: { title: string; trailing?: React.ReactNode }) {
+/** The two actions under a person or a number, locked for both licenses. */
+function ContactActions({ locks }: { locks: MobileAppLocks }) {
   return (
-    <div className="flex h-16 shrink-0 items-center justify-between px-4">
-      <h2 className="text-heading-xxl text-foreground">{title}</h2>
-      {trailing}
+    <div className="grid w-full grid-cols-2 gap-4 px-4">
+      <Gate lock={locks.sms} triggerClassName="flex">
+        <MobileButton variant="blue-secondary" className="w-full">
+          Send SMS
+        </MobileButton>
+      </Gate>
+      <Gate lock={locks.call} triggerClassName="flex">
+        <MobileButton variant="blue-secondary" className="w-full">
+          Call
+        </MobileButton>
+      </Gate>
     </div>
-  );
-}
-
-function SearchBox({
-  placeholder,
-  value,
-  onChange,
-}: {
-  placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="relative flex min-w-0 flex-1 items-center">
-      <IconSearch size={20} className="pointer-events-none absolute left-4 text-foreground" />
-      <input
-        type="search"
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={placeholder}
-        className="h-11 w-full rounded-full border border-line bg-white pr-4 pl-11 text-paragraph-md text-foreground outline-none placeholder:text-muted-foreground focus:border-brand"
-      />
-    </label>
-  );
-}
-
-function UnderlineTabs({
-  items,
-  value,
-  onChange,
-  compact,
-}: {
-  /** `inert` tabs are drawn but don't open — nothing behind them to show. */
-  items: { key: string; label: React.ReactNode; inert?: boolean }[];
-  value: string;
-  onChange: (key: string) => void;
-  /** Smaller labels, for tabs that carry an icon and a count each. */
-  compact?: boolean;
-}) {
-  return (
-    <div role="tablist" className="flex shrink-0 border-b border-line">
-      {items.map((item) => {
-        const active = item.key === value;
-        if (item.inert) {
-          return (
-            <span
-              key={item.key}
-              aria-hidden
-              className={cn(
-                "flex flex-1 cursor-default items-center justify-center gap-1 py-3 whitespace-nowrap text-muted-foreground",
-                compact ? "text-paragraph-md" : "text-paragraph-lg"
-              )}
-            >
-              {item.label}
-            </span>
-          );
-        }
-        return (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(item.key)}
-            className={cn(
-              "relative flex flex-1 items-center justify-center gap-1 py-3 whitespace-nowrap outline-none transition-colors duration-base focus-visible:bg-secondary-bg",
-              compact ? "text-paragraph-md" : "text-paragraph-lg",
-              active ? "text-brand" : "text-muted-foreground"
-            )}
-          >
-            {item.label}
-            {active ? <span className="absolute inset-x-0 bottom-0 h-0.5 bg-brand" /> : null}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** A grey band under the tabs — "Calls from Last 7 days", "View: All". */
-function ScopeBar({ label, value }: { label: string; value: string }) {
-  return (
-    <button
-      type="button"
-      className="flex h-10 w-full shrink-0 items-center gap-1 bg-secondary-bg px-4 text-left text-paragraph-md text-muted-foreground outline-none focus-visible:bg-surface-hover"
-    >
-      {label} <span className="text-label-md text-foreground">{value}</span>
-      <IconChevronDown size={16} className="text-foreground" />
-    </button>
-  );
-}
-
-function Initials({ text, size = "md" }: { text?: string; size?: "sm" | "md" | "lg" }) {
-  return (
-    <span
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-tag-grey-bg text-muted-foreground",
-        size === "sm" && "size-8 text-label-sm",
-        size === "md" && "size-11 text-paragraph-lg",
-        size === "lg" && "size-12 text-paragraph-lg"
-      )}
-    >
-      {text ?? <IconUser size={16} />}
-    </span>
   );
 }
 
 function EmptyList({ children }: { children: React.ReactNode }) {
-  return <p className="px-6 py-10 text-center text-paragraph-md text-muted-foreground">{children}</p>;
+  return <p className="px-6 py-10 text-center text-mobile-body-md text-muted-foreground">{children}</p>;
 }
 
 /* ── Recents ────────────────────────────────────────────────────────────── */
 
-/** "17126257333" → "(712) 625-7333", as production writes US numbers. */
-function formatUs(number: string): string {
-  const digits = number.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
-  return digits.length === 10
-    ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
-    : number;
+function callType(call: MobileRecent): MobileCallType {
+  return call.voicemail ? "voicemail" : call.missed ? "missed" : "outbound";
+}
+
+/** "1m 10s" → "01:10", as the call page writes lengths. */
+function clock(duration: string): string {
+  const part = (unit: string) => (duration.match(new RegExp(`(\\d+)${unit}`))?.[1] ?? "0").padStart(2, "0");
+  return `${part("m")}:${part("s")}`;
 }
 
 function RecentRow({
@@ -293,20 +184,14 @@ function RecentRow({
           onOpen();
         }
       }}
-      className="flex cursor-pointer items-start gap-3 border-b border-line py-4 outline-none focus-visible:bg-secondary-bg"
+      className="flex cursor-pointer items-center gap-2 border-b border-line bg-white py-4 pr-1 pl-4 outline-none focus-visible:bg-surface-hover"
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary-bg">
-        {call.missed ? (
-          <IconPhoneIncoming size={16} className="size-4 text-error" />
-        ) : (
-          <IconPhoneOutgoing size={16} className="size-4 text-brand" />
-        )}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cn("truncate text-label-md", call.missed ? "text-error" : "text-foreground")}>
+      <MobileCallTypeAvatar type={callType(call)} className="self-start" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className={cn("truncate text-mobile-heading-3", call.missed ? "text-error" : "text-foreground")}>
           {call.number}
         </span>
-        <span className="truncate text-paragraph-md text-disabled-fg">{call.subline}</span>
+        <span className="truncate text-mobile-body-md text-disabled-fg">{call.subline}</span>
         {/* Listening is reading: recordings and voicemails play for both. */}
         {call.duration ? (
           <button
@@ -314,50 +199,66 @@ function RecentRow({
             aria-pressed={playing}
             aria-label={playing ? "Pause recording" : "Play recording"}
             onClick={() => setPlaying((value) => !value)}
-            className="mt-1 flex w-fit items-center gap-2 rounded-full text-paragraph-md text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand/24"
+            className={cn(
+              "mt-0.5 flex w-fit items-center gap-1.5 rounded-sm text-mobile-body-md outline-none focus-visible:ring-2 focus-visible:ring-brand/24",
+              playing ? "text-brand" : "text-muted-foreground"
+            )}
           >
-            <span className={cn("flex size-6 items-center justify-center rounded-full bg-secondary-bg text-foreground", playing && "bg-brand-subtle text-brand")}>
-              <IconPlayerPlay size={16} className="size-3" />
-            </span>
+            {/* A 7px marker in Figma, smaller than any icon size. */}
+            {call.voicemail ? null : (
+              <svg aria-hidden viewBox="0 0 7 8" className="h-2 w-[7px] fill-current">
+                <path d="M0 0l7 4-7 4z" />
+              </svg>
+            )}
             {playing ? "Playing…" : call.duration}
+            {call.voicemail ? (
+              <>
+                <span aria-hidden className="text-border">•</span>
+                <MobileCallTypeAvatar type="voicemail" size="xs" className="text-muted-foreground" />
+              </>
+            ) : null}
           </button>
-        ) : null}
+        ) : (
+          <span className="mt-0.5 text-mobile-body-md text-muted-foreground">Missed</span>
+        )}
       </div>
-      <span className="shrink-0 text-right text-paragraph-md text-disabled-fg">
-        {call.day}
-        <br />
-        {call.time}
+      <span className="flex h-[60px] shrink-0 flex-col justify-between text-right text-mobile-body-md text-disabled-fg">
+        <span>{call.day}</span>
+        <span>{call.time}</span>
       </span>
       <Gate lock={locks.call}>
-        <button type="button" aria-label={`Call ${call.number}`} className={ICON_TAP}>
-          <IconPhone size={24} />
-        </button>
+        <MobileIconButton icon="phone" aria-label={`Call ${call.number}`} />
       </Gate>
     </li>
   );
 }
 
-/** Production's grey section header band on the call page. */
-function SectionHeader({ children }: { children: React.ReactNode }) {
-  return <div className="bg-secondary-bg px-4 pt-5 pb-3 text-label-lg text-foreground">{children}</div>;
-}
+const OUTCOMES = ["Interested", "Not interested", "Call back later", "Wrong number"];
 
-const DISPOSITIONS = ["Interested", "Not interested", "Call back later", "Wrong number"];
-
-/** Production's outline stars. Drawn here — the icon set has no star. */
-function Star({ filled }: { filled: boolean }) {
+/** A row that opens a short list under itself: the outcome, the assignee. */
+function PickerOptions({ options, onPick }: { options: string[]; onPick: (option: string) => void }) {
   return (
-    <svg viewBox="0 0 24 24" className={cn("size-8", filled ? "fill-current" : "fill-none")} stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round">
-      <path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.15 1 5.85L12 16.95 6.75 19.7l1-5.85L3.5 9.7l5.9-.9z" />
-    </svg>
+    <ul className="border-t border-line bg-white">
+      {options.map((option) => (
+        <li key={option}>
+          <button
+            type="button"
+            onClick={() => onPick(option)}
+            className="flex h-12 w-full items-center px-6 text-left text-mobile-body-md text-foreground outline-none hover:bg-surface-hover focus-visible:bg-surface-hover"
+          >
+            {option}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /**
  * A call, opened from Recents — missed calls included. Reading it is open to
  * both licenses: who, when, how long, the recording. Calling back, texting
- * and saving the number lock for both. Disposition, rating and notes edit the
- * record, so View-only loses them; the transcript is web app only.
+ * and saving the number lock for both. Outcome, rating, notes and assignee edit
+ * the record, so View-only loses them; the transcript is web app only.
  */
 function CallDetail({
   call,
@@ -372,14 +273,14 @@ function CallDetail({
   // Starting state can come from a Canvas link (screenState.ts).
   const [tab, setTab] = React.useState(() => screenParam("detail") ?? "info");
   const [playing, setPlaying] = React.useState(false);
-  const [disposition, setDisposition] = React.useState<string | null>(null);
+  const [outcome, setOutcome] = React.useState<string | null>(null);
   const [picking, setPicking] = React.useState(() => screenParam("sheet") === "disposition");
   // The picker sits below the fold, so a link that opens it also scrolls to
   // it. By hand, not scrollIntoView: inside a Canvas frame that would scroll
   // the board around the frame too.
-  const dispositionRef = React.useRef<HTMLDivElement>(null);
+  const outcomeRef = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
-    const el = dispositionRef.current;
+    const el = outcomeRef.current;
     const scroller = el?.closest<HTMLElement>(".overflow-y-auto");
     if (!el || !scroller || !picking) return;
     scroller.scrollTop += el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
@@ -389,6 +290,8 @@ function CallDetail({
   const [rating, setRating] = React.useState(0);
   const [note, setNote] = React.useState("");
   const [writing, setWriting] = React.useState(false);
+  const [assignee, setAssignee] = React.useState<string | null>(null);
+  const [assigning, setAssigning] = React.useState(false);
   const edit = locks.logDetails;
 
   const [actionsOpen, setActionsOpen] = React.useState(() => screenParam("sheet") === "actions");
@@ -399,59 +302,37 @@ function CallDetail({
     if (locks.conversation) setActionsOpen(false);
   }, [locks.conversation]);
   const moreTrigger = (
-    <button type="button" aria-label="More options" onClick={() => setActionsOpen(true)} className={PILL_BUTTON}>
-      <IconDotsVertical size={20} />
-    </button>
+    <MobileIconButton icon="dots-vertical" aria-label="More options" onClick={() => setActionsOpen(true)} />
   );
   const more = locks.conversation ? <Gate lock={NO_ACTIONS_LOCK}>{moreTrigger}</Gate> : moreTrigger;
+  const length = call.duration ? clock(call.duration) : null;
+  const kind = { outbound: "Outbound", missed: "Missed", voicemail: "Voicemail" }[callType(call)];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex shrink-0 items-center justify-between px-4 pt-2">
-        <button type="button" aria-label="Back to recents" onClick={onBack} className="flex size-10 items-center justify-center text-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand/24">
-          <IconChevronLeft size={24} />
-        </button>
-        {more}
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-secondary-bg">
+      <MobileAppBar
+        leading={<MobileIconButton icon="chevron-left" aria-label="Back to recents" onClick={onBack} />}
+        trailing={more}
+      />
 
-      <div className="flex flex-col items-center gap-1 px-4 pb-6">
-        <span className="flex size-14 items-center justify-center rounded-full bg-secondary-bg">
-          {call.missed ? (
-            <IconPhoneIncoming size={24} className="size-6 text-error" />
-          ) : (
-            <IconPhoneOutgoing size={24} className="size-6 text-brand" />
-          )}
-        </span>
-        <h3 className="pt-3 text-heading-xxl text-foreground">{formatUs(call.number)}</h3>
+      <div className="flex flex-col items-center bg-white pb-8">
+        <MobileCallTypeAvatar type={callType(call)} size="lg" />
+        <h3 className="pt-3 text-heading-xxl text-foreground">{call.number}</h3>
         {/* Saving a number as a contact is web app only, even for Lite. */}
-        <Gate lock={locks.addContact}>
-          <button type="button" className="text-paragraph-lg text-brand outline-none focus-visible:underline data-[locked=true]:text-disabled-fg">
-            + Add contact
-          </button>
+        <Gate lock={locks.addContact} triggerClassName="pt-1">
+          <MobileInlineButton icon="plus">Add Contact</MobileInlineButton>
         </Gate>
-        <div className="mt-4 grid w-full grid-cols-2 gap-5 px-4">
-          <Gate lock={locks.sms} triggerClassName="flex">
-            <button type="button" className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-brand text-label-md text-brand outline-none data-[locked=true]:border-line data-[locked=true]:text-disabled-fg">
-              <IconMessages size={20} />
-              Send SMS
-            </button>
-          </Gate>
-          <Gate lock={locks.call} triggerClassName="flex">
-            <button type="button" className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-brand text-label-md text-brand outline-none data-[locked=true]:border-line data-[locked=true]:text-disabled-fg">
-              <IconPhone size={20} />
-              Call
-            </button>
-          </Gate>
+        <div className="mt-6 w-full">
+          <ContactActions locks={locks} />
         </div>
       </div>
 
-      <UnderlineTabs
-        compact
+      <MobileTabs
         value={tab}
         onChange={setTab}
         items={[
           { key: "info", label: "Call Info" },
-          { key: "ai", label: <><IconSparkles size={16} className="text-ai-gradient-from" />AI Insights</> },
+          { key: "ai", label: "AI Insights" },
           // CRM sync activity is web app only on the sheet: drawn, not opened.
           { key: "integrations", label: "Integrations", inert: true },
         ]}
@@ -459,114 +340,93 @@ function CallDetail({
 
       {tab === "info" ? (
         <div className="flex flex-col">
-          <SectionHeader>Call information</SectionHeader>
-          <div className="flex items-center gap-3 border-b border-line px-4 py-4">
-            <img src={usFlag} alt="" className="h-5 w-7 object-cover" />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-label-md text-foreground">{formatUs(call.line)}</span>
-              <span className="text-paragraph-md text-disabled-fg">+1 {formatUs(call.line).replace(/[()]/g, "").replace("-", " ")}</span>
+          <div className="mt-6 bg-white">
+            <div className="flex items-start justify-between gap-2 border-b border-line px-4 py-5">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-mobile-heading-3 text-foreground">+{call.number}</span>
+                <span className="truncate text-paragraph-sm text-muted-foreground">
+                  {kind} · via +{call.line}
+                </span>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <MobileTag icon={callType(call) === "outbound" ? "phone-outgoing" : callType(call) === "missed" ? "phone-off" : "voicemail-drop"}>
+                  {call.voicemail ? "Voicemail" : `${kind} call`}
+                </MobileTag>
+                <span className="text-paragraph-sm text-muted-foreground">
+                  {call.day}, {call.time.toLowerCase()}
+                </span>
+              </div>
             </div>
-            <div className="flex flex-col items-end gap-1">
-              <span
-                className={cn(
-                  "flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-label-sm",
-                  call.missed ? "text-error" : "text-foreground"
-                )}
-              >
-                {call.missed ? <IconPhoneIncoming size={16} className="size-4" /> : <IconPhoneOutgoing size={16} className="size-4 text-brand" />}
-                {call.missed ? (call.voicemail ? "Voicemail" : "Missed") : "Outbound"}
-              </span>
-              <span className="text-paragraph-md text-disabled-fg">
-                {call.day} {call.time}
-              </span>
+            <div className="flex items-center gap-1 px-4 py-3 text-mobile-body-md text-foreground">
+              <MobileIcon name="clock" size={16} />
+              <span className="flex-1">{call.voicemail ? "Voicemail length:" : "Call duration:"}</span>
+              <span>{length ?? "—"}</span>
             </div>
-          </div>
-          <div className="flex items-center gap-3 px-4 py-3 text-paragraph-lg text-foreground">
-            <IconClock size={20} />
-            <span className="flex-1">{call.voicemail ? "Voicemail length:" : "Call duration:"}</span>
-            <span>{call.missed && !call.voicemail ? "—" : call.duration}</span>
           </div>
 
           {/* Listening is reading: open to both licenses. A missed call with
               no voicemail has nothing to play, so there's no player. */}
-          {call.duration ? (
-            <>
-              <div className="h-6 bg-secondary-bg" />
-              <div className="flex items-center gap-4 border-b border-line px-4 py-4">
+          {length ? (
+            <div className="mt-6 bg-white">
+              <div className="flex items-center gap-2 border-b border-line px-4 py-5">
                 <button
                   type="button"
                   aria-pressed={playing}
                   aria-label={playing ? "Pause recording" : "Play recording"}
                   onClick={() => setPlaying((value) => !value)}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-white outline-none focus-visible:ring-2 focus-visible:ring-brand/24"
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand/24"
                 >
-                  <IconPlayerPlay size={20} />
+                  <MobileIcon name={playing ? "player-pause-filled" : "player-play-filled"} size={16} />
                 </button>
-                <span className="relative h-1.5 flex-1 rounded-full bg-line">
-                  <span className={cn("absolute top-1/2 size-4 -translate-y-1/2 rounded-full bg-brand/60", playing ? "left-1/3" : "left-0")} />
+                <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-line">
+                  <span className={cn("absolute inset-y-0 left-0 rounded-full bg-brand", playing ? "w-1/3" : "w-0")} />
                 </span>
-                <button type="button" aria-label="Download recording" className="flex size-10 items-center justify-center text-muted-foreground outline-none">
-                  <IconDownload size={24} />
-                </button>
+                <span className="text-paragraph-sm text-muted-foreground">0:00 / {length.replace(/^0/, "")}</span>
               </div>
               <Gate lock={locks.transcript} triggerClassName="flex w-full">
-                <button type="button" className="flex h-14 w-full items-center gap-3 px-4 text-left text-paragraph-lg text-foreground outline-none data-[locked=true]:text-disabled-fg">
-                  <IconFile size={20} />
-                  <span className="flex-1">View call transcript</span>
-                  <IconChevronRight size={20} />
+                <button type="button" className="group/row flex w-full items-center gap-2 px-4 py-5 text-left text-mobile-body-md text-foreground outline-none focus-visible:bg-surface-hover">
+                  <MobileIcon name="file-text" size={24} />
+                  <span className="flex-1 group-data-[locked=true]/row:text-disabled-fg">View call transcript</span>
+                  <MobileIcon name={locks.transcript ? "lock" : "chevron-right"} size={20} />
                 </button>
               </Gate>
-            </>
+            </div>
           ) : null}
 
-          <SectionHeader>Assigned agent</SectionHeader>
-          <div className="flex items-center gap-3 px-4 py-3">
-            <Initials text="JS" />
-            <span className="text-paragraph-lg text-foreground">JustCall SaaS Labs</span>
-          </div>
-
-          <div ref={dispositionRef} />
-          <SectionHeader>Call disposition</SectionHeader>
+          <div ref={outcomeRef} />
+          <SectionTitle>Call outcome</SectionTitle>
           <Gate lock={edit} triggerClassName="flex w-full">
             <button
               type="button"
               aria-expanded={picking}
               onClick={() => setPicking((open) => !open)}
-              className={cn(
-                "flex h-14 w-full items-center px-4 text-left text-paragraph-lg outline-none data-[locked=true]:text-disabled-fg",
-                disposition ? "text-foreground" : "text-muted-foreground"
-              )}
+              className="group/row flex h-[54px] w-full items-center bg-white px-4 text-left text-mobile-body-md text-foreground outline-none focus-visible:bg-surface-hover data-[locked=true]:bg-disabled-bg"
             >
-              <span className="flex-1">{disposition ?? "Select call disposition"}</span>
-              <IconChevronRight size={20} className={cn("transition-[rotate] duration-fast ease-standard motion-reduce:transition-none", picking && "rotate-90")} />
+              <span className="flex-1 group-data-[locked=true]/row:text-disabled-fg">{outcome ?? "Select call outcome"}</span>
+              <MobileIcon
+                name={edit ? "lock" : "chevron-right"}
+                size={20}
+                className={cn("transition-[rotate] duration-fast ease-standard motion-reduce:transition-none", picking && !edit && "rotate-90")}
+              />
             </button>
           </Gate>
           {picking && !edit ? (
-            <ul className="border-t border-line">
-              {DISPOSITIONS.map((option) => (
-                <li key={option}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDisposition(option);
-                      setPicking(false);
-                    }}
-                    className="flex h-12 w-full items-center px-6 text-left text-paragraph-md text-foreground outline-none hover:bg-secondary-bg focus-visible:bg-secondary-bg"
-                  >
-                    {option}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <PickerOptions
+              options={OUTCOMES}
+              onPick={(option) => {
+                setOutcome(option);
+                setPicking(false);
+              }}
+            />
           ) : null}
 
-          <SectionHeader>How was the quality of your call?</SectionHeader>
+          <SectionTitle>How was the quality of your call?</SectionTitle>
           <Gate lock={edit} triggerClassName="flex w-full">
             <div
               role="radiogroup"
               aria-label="Call quality"
               tabIndex={edit ? 0 : undefined}
-              className="flex w-full justify-center gap-4 py-4 text-warning outline-none data-[locked=true]:text-disabled-fg"
+              className="flex w-full justify-center gap-4 bg-white px-4 py-3 text-foreground outline-none data-[locked=true]:text-disabled-fg"
             >
               {[1, 2, 3, 4, 5].map((value) => (
                 <button
@@ -577,46 +437,60 @@ function CallDetail({
                   aria-label={`${value} star${value > 1 ? "s" : ""}`}
                   disabled={Boolean(edit)}
                   onClick={() => setRating(value)}
-                  className="outline-none disabled:pointer-events-none"
+                  className={cn(
+                    "flex size-12 items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-brand/24 disabled:pointer-events-none",
+                    value <= rating && !edit && "text-warning"
+                  )}
                 >
-                  <Star filled={value <= rating} />
+                  <MobileIcon name={value <= rating ? "star-filled" : "star"} size={24} />
                 </button>
               ))}
             </div>
           </Gate>
 
-          <SectionHeader>Notes</SectionHeader>
+          <SectionTitle>Notes</SectionTitle>
           {writing && !edit ? (
-            <div className="flex flex-col gap-2 px-4 py-3">
+            <div className="flex flex-col gap-2 bg-white px-4 py-3">
               <textarea
                 autoFocus
                 rows={3}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 aria-label="Notes"
-                className="w-full resize-none rounded-md border border-line px-3 py-2 text-paragraph-md outline-none focus:border-brand"
+                className="w-full resize-none rounded-sm border border-line px-3 py-2 text-mobile-body-md outline-none focus:border-brand"
               />
-              <button
-                type="button"
-                onClick={() => setWriting(false)}
-                className="self-end rounded-md bg-brand px-4 py-2 text-label-md text-white outline-none focus-visible:ring-2 focus-visible:ring-brand/24"
-              >
+              <MobileButton onClick={() => setWriting(false)} className="self-end">
                 Save
-              </button>
+              </MobileButton>
             </div>
           ) : (
-            <Gate lock={edit} triggerClassName="flex w-full">
-              <button
-                type="button"
-                onClick={() => setWriting(true)}
-                className="flex h-14 w-full items-center gap-3 px-4 text-left text-paragraph-lg text-brand outline-none data-[locked=true]:text-disabled-fg"
-              >
-                <IconNote size={20} />
-                {note || "Add notes"}
-              </button>
-            </Gate>
+            <div className="bg-white px-4 py-4">
+              <Gate lock={edit}>
+                <MobileInlineButton icon="note" onClick={() => setWriting(true)} className="text-left">
+                  {note || "Add notes"}
+                </MobileInlineButton>
+              </Gate>
+            </div>
           )}
-          <div className="h-8 bg-secondary-bg" />
+
+          <SectionTitle>Assign to</SectionTitle>
+          <div className="bg-white px-4 py-4">
+            <Gate lock={edit}>
+              <MobileInlineButton icon="user-plus" aria-expanded={assigning} onClick={() => setAssigning((open) => !open)}>
+                {assignee ?? "Assign to someone"}
+              </MobileInlineButton>
+            </Gate>
+          </div>
+          {assigning && !edit ? (
+            <PickerOptions
+              options={MOBILE_TEAM.map((member) => member.name)}
+              onPick={(option) => {
+                setAssignee(option);
+                setAssigning(false);
+              }}
+            />
+          ) : null}
+          <HomeBarSpace />
         </div>
       ) : (
         <CallAiInsights call={call} locks={locks} />
@@ -650,7 +524,7 @@ function CallActionSheet({
   const { mounted, state } = usePresence(open, ACTION_SHEET_EXIT_MS);
   if (!mounted) return null;
   const row =
-    "flex h-12 w-full items-center justify-center rounded-full bg-tag-grey-bg text-paragraph-lg text-foreground outline-none transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-tag-grey-bg";
+    "flex h-12 w-full items-center justify-center rounded-full bg-muted text-paragraph-lg text-foreground outline-none transition-colors hover:bg-line focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-muted";
   const action = (label: string, lock?: Lock) => (
     <Gate key={label} lock={lock} triggerClassName="flex w-full">
       <button type="button" onClick={onClose} className={row}>
@@ -686,7 +560,7 @@ function CallActionSheet({
 /**
  * AI Insights for a call. Reading is open to both licenses — the summary, its
  * Copy, the chapters and playing from one. Ticking an action item marks work
- * done on the record, so like disposition and notes it is Lite's, not
+ * done on the record, so like the outcome and notes it is Lite's, not
  * View-only's.
  */
 function CallAiInsights({ call, locks }: { call: MobileRecent; locks: MobileAppLocks }) {
@@ -713,46 +587,39 @@ function CallAiInsights({ call, locks }: { call: MobileRecent; locks: MobileAppL
       aria-pressed={playing === chapter.id}
       onClick={() => setPlaying((id) => (id === chapter.id ? null : chapter.id))}
       className={cn(
-        "flex shrink-0 flex-col gap-2 rounded-lg border border-line bg-white p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/24",
+        "flex shrink-0 flex-col gap-2 rounded-md border border-line bg-white p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-brand/24",
         wide ? "w-full" : "w-[170px]",
         playing === chapter.id && "border-brand"
       )}
     >
       <span className="flex items-center gap-2 text-label-md text-brand">
         <span className="flex size-5 items-center justify-center rounded-full bg-brand text-white">
-          <IconPlayerPlay size={16} className="size-3" />
+          <svg aria-hidden viewBox="0 0 7 8" className="h-2 w-[7px] fill-current">
+            <path d="M0 0l7 4-7 4z" />
+          </svg>
         </span>
         {chapter.range}
       </span>
-      <span className="text-label-md text-foreground">{chapter.title}</span>
+      <span className="text-mobile-heading-3 text-foreground">{chapter.title}</span>
     </button>
   );
 
   return (
     <div className="flex flex-col">
-      <div className="flex items-center justify-between bg-secondary-bg px-4 pt-5 pb-3">
-        <span className="text-label-lg text-foreground">Call Summary</span>
-        <button
-          type="button"
-          onClick={copy}
-          className="flex items-center gap-1 text-paragraph-lg text-brand outline-none focus-visible:underline"
-        >
-          {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
+      <div className="flex items-center justify-between px-4 pt-6 pb-3">
+        <h4 className="text-mobile-heading-3 text-foreground">Call Summary</h4>
+        <MobileInlineButton icon={copied ? "check" : "copy"} onClick={copy}>
           {copied ? "Copied" : "Copy"}
-        </button>
+        </MobileInlineButton>
       </div>
-      <p className="px-4 py-4 text-paragraph-lg text-foreground">{summary}</p>
+      <p className="bg-white px-4 py-4 text-mobile-body-md text-foreground">{summary}</p>
 
-      <div className="flex flex-col gap-3 bg-secondary-bg pb-4">
-        <div className="flex items-center justify-between px-4 pt-5">
-          <span className="text-label-lg text-foreground">Smart Chapters</span>
-          <button
-            type="button"
-            onClick={() => setAllChapters((v) => !v)}
-            className="text-paragraph-lg text-brand outline-none focus-visible:underline"
-          >
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between px-4 pt-6">
+          <h4 className="text-mobile-heading-3 text-foreground">Smart Chapters</h4>
+          <MobileInlineButton onClick={() => setAllChapters((v) => !v)}>
             {allChapters ? "Show less" : "View all"}
-          </button>
+          </MobileInlineButton>
         </div>
         {allChapters ? (
           <div className="flex flex-col gap-2 px-4">{chapters.map((c) => chapterCard(c, true))}</div>
@@ -761,8 +628,8 @@ function CallAiInsights({ call, locks }: { call: MobileRecent; locks: MobileAppL
         )}
       </div>
 
-      <SectionHeader>Action Items</SectionHeader>
-      <ul className="flex flex-col gap-3 px-4 py-4">
+      <SectionTitle>Action Items</SectionTitle>
+      <ul className="flex flex-col gap-3 bg-white px-4 py-4">
         {actionItems.map((item, index) => (
           <li key={item}>
             <Gate lock={edit} triggerClassName="flex w-full">
@@ -786,7 +653,7 @@ function CallAiInsights({ call, locks }: { call: MobileRecent; locks: MobileAppL
                 <label
                   htmlFor={`action-item-${index}`}
                   className={cn(
-                    "min-w-0 flex-1 text-paragraph-md",
+                    "min-w-0 flex-1 text-mobile-body-md",
                     edit ? "text-disabled-fg" : "cursor-pointer text-foreground",
                     done.has(index) && "text-muted-foreground line-through"
                   )}
@@ -798,7 +665,7 @@ function CallAiInsights({ call, locks }: { call: MobileRecent; locks: MobileAppL
           </li>
         ))}
       </ul>
-      <div className="h-8 bg-secondary-bg" />
+      <HomeBarSpace />
     </div>
   );
 }
@@ -818,25 +685,21 @@ function RecentsScreen({ locks }: { locks: MobileAppLocks }) {
   });
   return (
     <>
-      <PageTitle
+      <MobileAppBar
         title="Recents"
         trailing={
-          <div className="flex rounded-full border border-line bg-white shadow-100">
+          <>
             {/* Opens the archived list — viewing call logs, which the sheet
                 gives both licenses on mobile. Only archiving is web app only. */}
-            <button type="button" aria-label="Archived calls" className={cn(PILL_BUTTON, "border-0 shadow-none")}>
-              <IconArchive size={20} />
-            </button>
-            <button type="button" aria-label="Filter" className={cn(PILL_BUTTON, "border-0 shadow-none")}>
-              <IconFilter size={20} />
-            </button>
-          </div>
+            <MobileIconButton icon="archive" aria-label="Archived calls" />
+            <MobileIconButton icon="filter" aria-label="Filter" />
+          </>
         }
       />
-      <div className="flex shrink-0 px-2 pb-4">
-        <SearchBox placeholder="Search contact name or number" value={query} onChange={setQuery} />
+      <div className="flex shrink-0 px-4 pt-2 pb-3">
+        <MobileSearchField placeholder="Search for contact name or number" value={query} onChange={setQuery} />
       </div>
-      <UnderlineTabs
+      <MobileTabs
         value={tab}
         onChange={setTab}
         items={[
@@ -845,8 +708,8 @@ function RecentsScreen({ locks }: { locks: MobileAppLocks }) {
           { key: "voicemails", label: "Voicemails" },
         ]}
       />
-      <ScopeBar label="Calls from" value="Last 7 days" />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-secondary-bg">
+        <ScopeBar label="Calls from" value="Last 7 days" />
         {calls.length ? (
           <ul>
             {calls.map((call) => (
@@ -858,6 +721,19 @@ function RecentsScreen({ locks }: { locks: MobileAppLocks }) {
         )}
       </div>
     </>
+  );
+}
+
+/** A grey band under the tabs — "Calls from Last 7 days", "View: All". */
+function ScopeBar({ label, value }: { label: string; value: string }) {
+  return (
+    <button
+      type="button"
+      className="flex w-full shrink-0 items-center gap-1 bg-secondary-bg px-4 py-2.5 text-left text-mobile-body-md text-disabled-fg outline-none focus-visible:bg-muted"
+    >
+      {label} <span className="text-mobile-heading-3 text-muted-foreground">{value}</span>
+      <MobileIcon name="chevron-down" size={20} className="text-foreground" />
+    </button>
   );
 }
 
@@ -874,10 +750,10 @@ function ContactRow({
 }) {
   const body = (
     <>
-      <Initials text={contact.initials} />
+      <MobileAvatar initials={contact.initials} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-label-md text-foreground">{contact.name}</span>
-        <span className="truncate text-paragraph-md text-disabled-fg">
+        <span className="truncate text-mobile-heading-3 text-foreground">{contact.name}</span>
+        <span className="truncate text-paragraph-sm text-muted-foreground">
           {contact.number}
           {contact.company ? ` · ${contact.company}` : ""}
         </span>
@@ -885,145 +761,129 @@ function ContactRow({
     </>
   );
   return (
-    <li className="flex items-center gap-1 border-b border-line">
+    <li className="flex h-[73px] items-center border-b border-line bg-white pr-1">
       {/* Viewing a contact is reading, so the row opens it for both
           licenses. The SMS and call shortcuts sit beside it. */}
       {onOpen ? (
         <button
           type="button"
           onClick={onOpen}
-          className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left outline-none focus-visible:bg-secondary-bg"
+          className="flex h-full min-w-0 flex-1 items-center gap-2 pl-4 text-left outline-none focus-visible:bg-surface-hover"
         >
           {body}
         </button>
       ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-3 py-3">{body}</div>
+        <div className="flex h-full min-w-0 flex-1 items-center gap-2 pl-4">{body}</div>
       )}
       <Gate lock={locks.sms}>
-        <button type="button" aria-label={`Message ${contact.name}`} className={ICON_TAP}>
-          <IconMessages size={24} />
-        </button>
+        <MobileIconButton icon="message" aria-label={`Message ${contact.name}`} />
       </Gate>
       <Gate lock={locks.call}>
-        <button type="button" aria-label={`Call ${contact.name}`} className={ICON_TAP}>
-          <IconPhone size={24} />
-        </button>
+        <MobileIconButton icon="phone" aria-label={`Call ${contact.name}`} />
       </Gate>
     </li>
   );
 }
 
-/** A plain row on the contact page — Remove from black list, Add to DND. */
-const DETAIL_ROW =
-  "flex h-14 w-full items-center border-b border-line px-4 text-left text-paragraph-lg text-foreground outline-none transition-colors hover:bg-secondary-bg focus-visible:bg-secondary-bg data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-white";
+/** A centred text action at the foot of a contact — Add to DND. */
+const DETAIL_ACTION =
+  "flex h-[57px] w-full items-center justify-center border-b border-line bg-white px-4 text-label-md text-foreground outline-none transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-white";
 
 /**
  * A contact, opened from the list. Reading it is open to both licenses.
- * Send SMS, Call and Edit lock for both — editing a contact is web app only.
- * Blacklist, DND and DNM are on mobile for Lite and locked for View-only.
+ * Send SMS and Call lock for both. Edit, Delete, Blacklist, DND and DNM are
+ * Lite's and locked for View-only.
  */
 function ContactDetail({
   contact,
   locks,
   onBack,
+  onDelete,
 }: {
   contact: MobileContact;
   locks: MobileAppLocks;
   onBack: () => void;
+  onDelete: () => void;
 }) {
   useFullScreen();
   const [blacklisted, setBlacklisted] = React.useState(Boolean(contact.blacklisted));
   const [dnd, setDnd] = React.useState(false);
   const [dnm, setDnm] = React.useState(false);
-  const field = (label: string, value?: string, actions?: React.ReactNode) => (
-    <div className="flex items-center border-y border-line bg-white px-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-paragraph-md text-disabled-fg">{label}</span>
-        {value ? <span className="truncate text-paragraph-lg text-foreground">{value}</span> : null}
+  const [tab, setTab] = React.useState("basic");
+  const field = (label: string, value: string, actions?: React.ReactNode) => (
+    <div className="flex items-center border-b border-line bg-white py-3 pr-1 pl-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-mobile-body-md text-muted-foreground">{label}</span>
+        <span className="truncate text-label-lg text-foreground">{value}</span>
       </div>
       {actions}
     </div>
   );
+  const action = (label: string, onClick: () => void, lock?: Lock) => (
+    <Gate key={label} lock={lock} triggerClassName="flex w-full">
+      <button type="button" onClick={onClick} className={DETAIL_ACTION}>
+        {label}
+      </button>
+    </Gate>
+  );
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="flex shrink-0 items-center justify-between px-4 pt-2">
-        <button type="button" aria-label="Back to contacts" onClick={onBack} className={PILL_BUTTON}>
-          <IconChevronLeft size={24} />
-        </button>
-        {/* Editing a saved contact is open to Lite; adding one is not. */}
-        <Gate lock={locks.editContact}>
-          <button type="button" className={cn(PILL_BUTTON, "px-5 text-label-lg text-success-text")}>
-            Edit
-          </button>
-        </Gate>
-      </div>
-      <div className="flex flex-col items-center gap-1 px-4 pb-4">
-        <span className="flex size-12 items-center justify-center rounded-full bg-tag-grey-bg text-paragraph-lg text-muted-foreground">
-          {contact.initials.toLowerCase()}
-        </span>
-        <h3 className="pt-2 text-heading-xxl text-foreground">{contact.name}</h3>
-        <span className="text-paragraph-lg text-disabled-fg">{contact.number}</span>
-        <div className="mt-3 grid w-full grid-cols-2 gap-6 px-6">
-          <Gate lock={locks.sms} triggerClassName="flex">
-            <button
-              type="button"
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-brand text-label-md text-brand outline-none transition-colors hover:bg-brand-subtle focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:border-line data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-white"
-            >
-              <IconMessages size={20} />
-              Send SMS
-            </button>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-secondary-bg">
+      <MobileAppBar
+        leading={<MobileIconButton icon="chevron-left" aria-label="Back to contacts" onClick={onBack} />}
+        trailing={
+          // Editing a saved contact is open to Lite; adding one is not.
+          <Gate lock={locks.editContact}>
+            <MobileIconButton icon="edit" aria-label="Edit" />
           </Gate>
-          <Gate lock={locks.call} triggerClassName="flex">
-            <button
-              type="button"
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-md border border-brand text-label-md text-brand outline-none transition-colors hover:bg-brand-subtle focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:border-line data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-white"
-            >
-              <IconPhone size={20} />
-              Call
-            </button>
-          </Gate>
+        }
+      />
+      <div className="flex shrink-0 flex-col items-center border-b border-line bg-white pb-6">
+        <MobileAvatar size="lg" initials={contact.initials} />
+        <h3 className="pt-3 text-heading-xxl text-foreground">{contact.name}</h3>
+        <span className="pt-1 text-mobile-body-md text-muted-foreground">{contact.number}</span>
+        <div className="mt-6 w-full">
+          <ContactActions locks={locks} />
         </div>
       </div>
-      <div className="flex flex-col gap-4 bg-secondary-bg py-4">
-        {field(
-          "Mobile",
-          contact.number,
-          <div className="flex">
-            <Gate lock={locks.sms}>
-              <button type="button" aria-label="Send SMS" className={ICON_TAP}>
-                <IconMessages size={24} />
-              </button>
-            </Gate>
-            <Gate lock={locks.call}>
-              <button type="button" aria-label="Call" className={ICON_TAP}>
-                <IconPhone size={24} />
-              </button>
-            </Gate>
-          </div>
-        )}
-        {field("Company", contact.company)}
-        {field("Email", contact.email)}
-        <div className="border-y border-line bg-white px-4 py-4 text-paragraph-lg text-foreground">
-          No Integration data found
+      <MobileTabs
+        fullWidth
+        className="mt-6"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { key: "basic", label: "Basic Details" },
+          { key: "custom", label: "Custom Fields" },
+        ]}
+      />
+      {tab === "basic" ? (
+        <div className="shrink-0">
+          {field(
+            "Mobile",
+            contact.number,
+            <div className="-my-1 flex">
+              <Gate lock={locks.sms}>
+                <MobileIconButton icon="message" aria-label="Send SMS" />
+              </Gate>
+              <Gate lock={locks.call}>
+                <MobileIconButton icon="phone" aria-label="Call" />
+              </Gate>
+            </div>
+          )}
+          {field("Company", contact.company ?? "—")}
+          {field("Email", contact.email ?? "—")}
         </div>
-        <div className="border-t border-line bg-white">
-          <Gate lock={locks.conversation} triggerClassName="flex w-full">
-            <button type="button" onClick={() => setBlacklisted((v) => !v)} className={DETAIL_ROW}>
-              {blacklisted ? "Remove from black list" : "Add to black list"}
-            </button>
-          </Gate>
-          <Gate lock={locks.conversation} triggerClassName="flex w-full">
-            <button type="button" onClick={() => setDnd((v) => !v)} className={DETAIL_ROW}>
-              {dnd ? "Remove from DND" : "Add to DND"}
-            </button>
-          </Gate>
-          <Gate lock={locks.conversation} triggerClassName="flex w-full">
-            <button type="button" onClick={() => setDnm((v) => !v)} className={DETAIL_ROW}>
-              {dnm ? "Remove from DNM" : "Add to DNM"}
-            </button>
-          </Gate>
+      ) : (
+        <div className="shrink-0 bg-white">
+          <EmptyList>No custom fields on this contact.</EmptyList>
         </div>
+      )}
+      <div className="mt-6 shrink-0">
+        {action(blacklisted ? "Remove from black list" : "Add to black list", () => setBlacklisted((v) => !v), locks.conversation)}
+        {action(dnd ? "Remove from DND" : "Add to DND", () => setDnd((v) => !v), locks.conversation)}
+        {action(dnm ? "Remove from DNM" : "Add to DNM", () => setDnm((v) => !v), locks.conversation)}
+        {action("Delete contact", onDelete, locks.editContact)}
       </div>
+      <HomeBarSpace />
     </div>
   );
 }
@@ -1034,36 +894,46 @@ function ContactsScreen({ locks }: { locks: MobileAppLocks }) {
   const [open, setOpen] = React.useState<MobileContact | null>(
     () => [...MOBILE_CONTACTS, ...MOBILE_TEAM].find((c) => c.id === screenParam("contact")) ?? null
   );
-  if (open) return <ContactDetail contact={open} locks={locks} onBack={() => setOpen(null)} />;
+  const [deleted, setDeleted] = React.useState<Set<string>>(() => new Set());
+  if (open)
+    return (
+      <ContactDetail
+        contact={open}
+        locks={locks}
+        onBack={() => setOpen(null)}
+        onDelete={() => {
+          setDeleted((ids) => new Set(ids).add(open.id));
+          setOpen(null);
+        }}
+      />
+    );
   const q = query.trim().toLowerCase();
-  const source = tab === "team" ? MOBILE_TEAM : MOBILE_CONTACTS;
+  const source = tab === "team" ? MOBILE_TEAM : MOBILE_CONTACTS.filter((c) => !deleted.has(c.id));
   const list = source.filter((c) => !q || c.name.toLowerCase().includes(q) || c.number.includes(q));
   return (
     <>
-      <PageTitle
+      <MobileAppBar
         title="Contacts"
         trailing={
           // Adding a contact is web app only, even for Lite.
           <Gate lock={locks.addContact}>
-            <button type="button" aria-label="Add contact" className={cn(PILL_BUTTON, "text-brand")}>
-              <IconPlus size={20} />
-            </button>
+            <MobileIconButton icon="user-plus" aria-label="Add contact" />
           </Gate>
         }
       />
-      <div className="flex shrink-0 px-2 pb-4">
-        <SearchBox placeholder="Search for contact" value={query} onChange={setQuery} />
+      <div className="flex shrink-0 px-4 pt-2 pb-3">
+        <MobileSearchField placeholder="Search for contact" value={query} onChange={setQuery} />
       </div>
-      <UnderlineTabs
+      <MobileTabs
         value={tab}
         onChange={setTab}
         items={[
-          { key: "list", label: "Contact list" },
+          { key: "list", label: "Contact List" },
           { key: "team", label: "Team" },
-          { key: "book", label: "Phone book" },
+          { key: "book", label: "Phone Book" },
         ]}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto px-4">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-secondary-bg">
         {tab === "book" ? (
           <EmptyList>Allow access to your phone’s contacts to see them here.</EmptyList>
         ) : list.length ? (
@@ -1103,64 +973,85 @@ const KEYS: { digit: string; letters?: string }[] = [
 ];
 
 /**
- * The keypad, whole and locked: the number bar, the pad, Call and Calling
- * from each carry their own lock, so tapping any of them says why.
+ * The keypad, whole and locked: the number bar, the pad, every button under
+ * it and Calling from each carry their own lock, so tapping any says why.
  */
 function DialerScreen({ locks }: { locks: MobileAppLocks }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Gate lock={locks.dialer} triggerClassName="flex w-full">
-        <div
-          tabIndex={0}
-          aria-label="Phone number"
-          className="mt-4 flex h-14 w-full items-center gap-3 bg-secondary-bg px-4 text-heading-xxl font-normal text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg"
-        >
-          <img src={usFlag} alt="" className="h-5 w-8 rounded-[2px] object-cover" />
-          (US) +1
-          <span className="flex-1" />
-          <span className="flex size-8 items-center justify-center rounded-full border-2 border-current text-success">
-            <IconUser size={16} />
-          </span>
-        </div>
-      </Gate>
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-evenly">
-        <Gate lock={locks.dialer}>
+      <div className="px-6 pt-5 pb-2">
+        <Gate lock={locks.dialer} triggerClassName="flex w-full">
           <div
             tabIndex={0}
-            aria-label="Keypad"
-            className="group grid grid-cols-3 gap-x-5 gap-y-4 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand/24"
+            aria-label="Phone number"
+            className="flex h-[60px] w-full items-center gap-2 rounded-md bg-secondary-bg pr-1.5 pl-3 text-heading-xxl text-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg"
           >
-            {KEYS.map((key) => (
-              <span
-                key={key.digit}
-                className="flex size-[72px] flex-col items-center justify-center rounded-full border border-line"
-              >
-                <span className="text-[28px] leading-8 font-normal text-muted-foreground group-data-[locked=true]:text-disabled-fg">
-                  {key.digit}
-                </span>
-                <span className="min-h-4 text-paragraph-sm text-disabled-fg">{key.letters ?? " "}</span>
-              </span>
-            ))}
+            <span className="flex h-8 items-center gap-1 rounded-sm bg-white px-1.5 text-foreground">
+              <img src={usFlag} alt="" className="size-5 rounded-full object-cover" />
+              <MobileIcon name="chevron-down" size={16} />
+            </span>
+            +1
+            <span className="flex-1" />
+            <span className="flex size-12 items-center justify-center">
+              <MobileIcon name="contacts" size={24} />
+            </span>
           </div>
         </Gate>
+      </div>
+      <p className="px-6 text-paragraph-sm text-disabled-fg">It’s 02:05 PM there</p>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-end gap-6 pb-6">
+        <div className="flex flex-col gap-4">
+          <Gate lock={locks.dialer}>
+            <div
+              tabIndex={0}
+              aria-label="Keypad"
+              className="grid grid-cols-3 gap-x-6 gap-y-4 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand/24"
+            >
+              {KEYS.map((key) => (
+                <span
+                  key={key.digit}
+                  className="flex size-[76px] flex-col items-center justify-center rounded-full bg-muted"
+                >
+                  <span className="text-heading-xxl text-foreground">{key.digit}</span>
+                  {key.letters ? <span className="text-label-sm text-disabled-fg">{key.letters}</span> : null}
+                </span>
+              ))}
+            </div>
+          </Gate>
+          <div className="grid grid-cols-3 items-center justify-items-center gap-x-6">
+            <Gate lock={locks.dialer}>
+              <button
+                type="button"
+                aria-label="Message this number"
+                className="flex size-12 items-center justify-center rounded-full bg-muted text-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg"
+              >
+                <MobileIcon name="message-circle" size={24} />
+              </button>
+            </Gate>
+            <Gate lock={locks.dialer}>
+              <button
+                type="button"
+                aria-label="Call"
+                className="flex size-[76px] items-center justify-center rounded-full bg-brand text-white outline-none transition-colors hover:bg-brand-hover focus-visible:ring-4 focus-visible:ring-brand/24 data-[locked=true]:bg-disabled-bg data-[locked=true]:text-disabled-fg"
+              >
+                <MobileIcon name="phone" size={24} />
+              </button>
+            </Gate>
+            <Gate lock={locks.dialer}>
+              {/* Stays dark when locked: it's a key on the pad, like the digits. */}
+              <MobileIconButton icon="backspace" aria-label="Delete digit" className="data-[locked=true]:text-foreground" />
+            </Gate>
+          </div>
+        </div>
         <Gate lock={locks.dialer}>
           <button
             type="button"
-            aria-label="Call"
-            className="flex size-16 items-center justify-center rounded-full bg-brand text-white shadow-300 outline-none transition-colors hover:bg-brand-hover focus-visible:ring-4 focus-visible:ring-brand/24 data-[locked=true]:bg-disabled-bg data-[locked=true]:text-disabled-fg data-[locked=true]:shadow-none data-[locked=true]:hover:bg-disabled-bg"
-          >
-            <IconPhone size={24} />
-          </button>
-        </Gate>
-        <Gate lock={locks.dialer}>
-          <button
-            type="button"
-            className="flex h-10 items-center gap-2 rounded-[4px] border border-line bg-white px-3 text-paragraph-md text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg"
+            className="flex h-[38px] items-center gap-2 rounded-sm border border-line bg-white px-2 text-label-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand/24"
           >
             Calling from:
-            <img src={usFlag} alt="" className="h-3.5 w-5 object-cover" />
-            <span className="text-foreground group-data-[locked=true]:text-disabled-fg">(208) 965-8288</span>
-            <IconChevronDown size={16} />
+            <img src={usFlag} alt="" className="size-5 rounded-full object-cover" />
+            <span className="text-foreground">{MOBILE_INBOX.name}</span>
+            <MobileIcon name="chevron-down" size={16} className="text-foreground" />
           </button>
         </Gate>
       </div>
@@ -1177,11 +1068,10 @@ const TAG_TONE: Record<MobileTagTone, string> = {
   soft: "bg-avatar-indigo-bg text-brand",
 };
 
+/** Both ticks either way; delivered ones go dark. */
 function Ticks({ delivered }: { delivered: boolean }) {
-  return delivered ? (
-    <IconChecks size={16} className="text-muted-foreground" />
-  ) : (
-    <IconCheck size={16} className="text-muted-foreground" />
+  return (
+    <MobileIcon name="checks" size={16} className={cn("shrink-0", delivered ? "text-foreground" : "text-disabled-fg")} />
   );
 }
 
@@ -1192,45 +1082,36 @@ function ThreadList({ locks, onOpen }: { locks: MobileAppLocks; onOpen: (thread:
   const threads = channel === "sms" ? MOBILE_THREADS.filter((t) => !q || t.number.includes(q)) : [];
   return (
     <>
-      <div className="flex h-16 shrink-0 items-center gap-3 px-4">
+      <div className="flex h-16 shrink-0 items-center gap-3 pr-1 pl-4">
         <img src={usFlag} alt="" className="size-8 rounded-full object-cover" />
         {/* Switching inbox is reading, so it stays open to both. */}
         <button type="button" className="flex min-w-0 flex-1 flex-col items-start text-left outline-none">
-          <span className="flex items-center gap-1 text-label-md text-foreground">
+          <span className="flex items-center gap-1 text-mobile-heading-3 text-foreground">
             {MOBILE_INBOX.name}
-            <IconChevronDown size={16} />
+            <MobileIcon name="chevron-down" size={16} />
             <span className="ml-1 size-2 rounded-full bg-brand" />
           </span>
           <span className="text-paragraph-sm text-muted-foreground">{MOBILE_INBOX.number}</span>
         </button>
         <Gate lock={locks.newMessage}>
-          <button
-            type="button"
-            aria-label="New message"
-            className="flex size-10 items-center justify-center rounded-md border border-brand text-brand outline-none transition-colors hover:bg-brand-subtle focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:border-line data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-white"
-          >
-            <IconPlus size={20} />
-          </button>
+          <MobileIconButton icon="plus" aria-label="New message" className="text-brand" />
         </Gate>
       </div>
-      <UnderlineTabs
-        compact
+      <MobileTabs
         value={channel}
         onChange={setChannel}
         items={[
-          { key: "sms", label: <><IconMessage2 size={16} className="size-4" />SMS <Count n={77} /></> },
-          { key: "whatsapp", label: <><IconBrandWhatsapp size={16} className="text-success" />WhatsApp <Count n={4} /></> },
-          { key: "group", label: <><IconUsersGroup size={16} className="text-warning" />Group SMS <Count n={1} /></> },
+          { key: "sms", label: <><MobileIcon name="message-2" size={16} />SMS <Count n={77} /></> },
+          { key: "whatsapp", label: <><MobileIcon name="brand-whatsapp" size={16} className="text-success" />WhatsApp <Count n={4} /></> },
+          { key: "group", label: <><MobileIcon name="users-group" size={16} className="text-warning" />Group SMS <Count n={1} /></> },
         ]}
       />
       <ScopeBar label="View:" value="All Conversations" />
-      <div className="flex shrink-0 items-center gap-3 px-4 py-3">
-        <SearchBox placeholder="Search" value={query} onChange={setQuery} />
-        <button type="button" aria-label="Filter" className="flex size-10 items-center justify-center text-foreground outline-none">
-          <IconFilter size={24} />
-        </button>
+      <div className="flex shrink-0 items-center py-2 pr-1 pl-4">
+        <MobileSearchField placeholder="Search" value={query} onChange={setQuery} />
+        <MobileIconButton icon="filter" aria-label="Filter" />
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {threads.length ? (
           <ul className="flex flex-col">
             {threads.map((thread) => (
@@ -1238,27 +1119,27 @@ function ThreadList({ locks, onOpen }: { locks: MobileAppLocks; onOpen: (thread:
                 <button
                   type="button"
                   onClick={() => onOpen(thread)}
-                  className="flex w-full items-start gap-3 py-3 text-left outline-none focus-visible:bg-secondary-bg"
+                  className="flex w-full items-start gap-2 border-b border-line px-4 py-3 text-left outline-none focus-visible:bg-surface-hover"
                 >
-                  <Initials />
+                  <MobileAvatar />
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-label-md text-foreground">{thread.number}</span>
-                      <span className="shrink-0 text-paragraph-md text-muted-foreground">{thread.date}</span>
+                      <span className="truncate text-mobile-heading-3 text-foreground">{thread.number}</span>
+                      <span className="shrink-0 text-paragraph-sm text-muted-foreground">{thread.date}</span>
                     </span>
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-paragraph-md text-muted-foreground">{thread.preview}</span>
+                      <span className="truncate text-mobile-body-md text-muted-foreground">{thread.preview}</span>
                       <Ticks delivered={thread.delivered} />
                     </span>
                     {thread.tags.length ? (
                       <span className="flex flex-wrap gap-1.5 pt-1">
                         {thread.tags.map((tag) => (
-                          <span key={tag.label} className={cn("rounded-[4px] px-1.5 py-0.5 text-label-sm", TAG_TONE[tag.tone])}>
+                          <span key={tag.label} className={cn("rounded-sm px-1.5 py-0.5 text-label-sm", TAG_TONE[tag.tone])}>
                             {tag.label}
                           </span>
                         ))}
                         {thread.moreTags ? (
-                          <span className="rounded-[4px] bg-secondary-bg px-1.5 py-0.5 text-label-sm text-muted-foreground">
+                          <span className="rounded-sm bg-secondary-bg px-1.5 py-0.5 text-label-sm text-muted-foreground">
                             +{thread.moreTags}
                           </span>
                         ) : null}
@@ -1302,8 +1183,6 @@ function MoreOptionsSheet({
   if (!mounted) return null;
   const row =
     "flex h-14 w-full items-center gap-4 border-b border-line px-5 text-left text-paragraph-lg text-foreground outline-none transition-colors hover:bg-secondary-bg focus-visible:bg-secondary-bg data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-white";
-  const block =
-    "flex h-11 flex-1 items-center justify-center gap-2 rounded-md border border-brand text-label-lg text-brand outline-none transition-colors hover:bg-brand-subtle focus-visible:ring-2 focus-visible:ring-brand/24";
   return (
     <div className="absolute inset-0 z-20 flex flex-col justify-end">
       <button
@@ -1317,45 +1196,36 @@ function MoreOptionsSheet({
         role="dialog"
         aria-label="More options"
         data-state={state}
-        className="relative rounded-t-[32px] bg-white pb-8 shadow-600 transition-[translate,opacity] data-[state=closed]:translate-y-full data-[state=closed]:duration-moderate data-[state=closed]:ease-exit data-[state=open]:translate-y-0 data-[state=open]:duration-slow data-[state=open]:ease-entrance motion-reduce:translate-y-0 motion-reduce:data-[state=closed]:opacity-0"
+        className="relative rounded-t-[32px] bg-white pb-10 shadow-600 transition-[translate,opacity] data-[state=closed]:translate-y-full data-[state=closed]:duration-moderate data-[state=closed]:ease-exit data-[state=open]:translate-y-0 data-[state=open]:duration-slow data-[state=open]:ease-entrance motion-reduce:translate-y-0 motion-reduce:data-[state=closed]:opacity-0"
       >
         <div className="relative flex h-16 items-center justify-center border-b border-line">
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={onClose}
-            className="absolute left-4 flex size-10 items-center justify-center rounded-full border border-line shadow-100 outline-none focus-visible:ring-2 focus-visible:ring-brand/24"
-          >
-            <IconClose size={16} />
-          </button>
+          <MobileIconButton icon="close" aria-label="Close" onClick={onClose} className="absolute left-1" />
           <h3 className="text-heading-xl text-foreground">More Options</h3>
         </div>
         <div className="flex gap-3 px-4 py-4">
-          <button type="button" onClick={onClose} className={block}>
-            <IconArchive size={20} />
+          <MobileButton variant="blue-secondary" icon="archive" onClick={onClose} className="flex-1">
             Archive
-          </button>
-          <button type="button" onClick={onClose} className={block}>
-            <IconCircleCheck size={20} />
+          </MobileButton>
+          <MobileButton variant="blue-secondary" icon="circle-check" onClick={onClose} className="flex-1">
             Close
-          </button>
+          </MobileButton>
         </div>
         <Gate lock={locks.addContact} triggerClassName="flex w-full">
           <button type="button" className={row}>
-            <IconUser size={20} className="size-5" />
+            <MobileIcon name="user-plus" size={20} />
             Add to Contacts
           </button>
         </Gate>
         <button type="button" onClick={onClose} className={row}>
-          <IconMessage2 size={20} />
+          <MobileIcon name="message-2" size={20} />
           Mark as Unread
         </button>
         <button type="button" onClick={onClose} className={row}>
-          <IconMessages size={20} />
+          <MobileIcon name="messages" size={20} />
           Add to DNM
         </button>
         <button type="button" onClick={onClose} className={row}>
-          <IconUserX size={20} className="size-5" />
+          <MobileIcon name="user-x" size={20} />
           Add to Blacklist
         </button>
       </div>
@@ -1363,9 +1233,9 @@ function MoreOptionsSheet({
   );
 }
 
-/** A composer tool — attach, templates, voice note, AI. All part of sending. */
-const COMPOSER_TOOL =
-  "flex size-11 items-center justify-center rounded-full text-foreground outline-none transition-colors hover:bg-secondary-bg focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-transparent";
+/** Add Tag and the assignee. Locked, the words mute and the icons stay, as in Figma. */
+const TAG_BAR_BUTTON =
+  "group/bar flex min-w-0 items-center gap-2 text-paragraph-lg text-foreground outline-none focus-visible:ring-2 focus-visible:ring-brand/24";
 
 function ThreadView({
   thread,
@@ -1383,78 +1253,67 @@ function ThreadView({
     if (locks.conversation) setOptionsOpen(false);
   }, [locks.conversation]);
   const more = (
-    <button
-      type="button"
-      aria-label="More options"
-      onClick={() => setOptionsOpen(true)}
-      className="flex size-10 items-center justify-center rounded-full text-foreground outline-none hover:bg-secondary-bg focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:text-disabled-fg data-[locked=true]:hover:bg-transparent"
-    >
-      <IconDotsVertical size={24} />
-    </button>
+    <MobileIconButton icon="dots-vertical" aria-label="More options" onClick={() => setOptionsOpen(true)} />
+  );
+  const tool = (icon: "plus" | "paperclip" | "microphone" | "send", label: string) => (
+    <Gate lock={locks.composer}>
+      <MobileIconButton icon={icon} aria-label={label} />
+    </Gate>
   );
   return (
     <>
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-line px-3">
-        <button type="button" aria-label="Back to messages" onClick={onBack} className="flex size-10 items-center justify-center text-foreground outline-none">
-          <IconChevronLeft size={24} />
-        </button>
-        <Initials size="sm" />
-        <span className="min-w-0 flex-1 truncate text-label-lg text-foreground">{thread.number}</span>
-        <Gate lock={locks.call}>
-          <button type="button" aria-label={`Call ${thread.number}`} className={cn(ICON_TAP, "text-foreground")}>
-            <IconPhone size={24} />
-          </button>
-        </Gate>
-        {/* View-only can't act on a conversation, so the trigger locks rather
-            than opening a sheet of nothing but locked rows. */}
-        {locks.conversation ? <Gate lock={NO_ACTIONS_LOCK}>{more}</Gate> : more}
-      </div>
-      <div className="flex h-12 shrink-0 items-center justify-between border-b border-line bg-secondary-bg px-4">
+      <MobileAppBar
+        className="border-b border-line"
+        leading={<MobileIconButton icon="chevron-left" aria-label="Back to messages" onClick={onBack} />}
+        trailing={
+          <>
+            <Gate lock={locks.call}>
+              <MobileIconButton icon="phone" aria-label={`Call ${thread.number}`} />
+            </Gate>
+            {/* View-only can't act on a conversation, so the trigger locks rather
+                than opening a sheet of nothing but locked rows. */}
+            {locks.conversation ? <Gate lock={NO_ACTIONS_LOCK}>{more}</Gate> : more}
+          </>
+        }
+      >
+        <span className="truncate text-label-lg text-foreground">{thread.number}</span>
+      </MobileAppBar>
+      <div className="flex h-[49px] shrink-0 items-center justify-between gap-4 border-b border-line bg-secondary-bg px-4">
         <Gate lock={locks.conversation}>
-          <button
-            type="button"
-            className="flex items-center gap-2 text-paragraph-lg text-foreground outline-none data-[locked=true]:text-disabled-fg"
-          >
-            <IconTag size={20} />
-            Add Tag
+          <button type="button" className={TAG_BAR_BUTTON}>
+            <MobileIcon name="tag" size={20} />
+            <span className="group-data-[locked=true]/bar:text-disabled-fg">Add Tag</span>
           </button>
         </Gate>
         <Gate lock={locks.conversation}>
-          <button
-            type="button"
-            className="flex items-center gap-2 text-paragraph-lg text-foreground outline-none data-[locked=true]:text-disabled-fg"
-          >
-            <span className="flex size-6 items-center justify-center rounded-full bg-avatar-indigo-bg text-label-xs text-brand">
-              JS
-            </span>
-            {thread.assignee}
-            <IconChevronDown size={16} />
+          <button type="button" className={TAG_BAR_BUTTON}>
+            <MobileAvatar size="xs" tone="agent" initials="JS" />
+            <span className="group-data-[locked=true]/bar:text-disabled-fg">{thread.assignee}</span>
+            <MobileIcon name="chevron-down" size={16} />
           </button>
         </Gate>
       </div>
 
       {/* Reading the thread is open to both licenses. */}
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5">
-        <span className="self-center rounded-[4px] bg-secondary-bg px-2 py-1 text-paragraph-md text-muted-foreground">
+        <span className="self-center rounded-sm bg-muted px-2 py-1 text-paragraph-sm text-muted-foreground">
           {thread.date}
         </span>
         {thread.messages.map((message) => (
           <React.Fragment key={message.id}>
             <div className="flex items-end gap-2 self-end">
-              <div className="flex flex-col gap-1 rounded-md rounded-br-none bg-brand-subtle px-3 py-2">
+              <div className="flex flex-col gap-1 rounded-md rounded-br-none bg-mobile-agent-bg px-3 py-2">
                 <p className="text-paragraph-lg text-foreground">{message.text}</p>
-                <span className="flex items-center gap-2 text-paragraph-md text-muted-foreground">
+                <span className="flex items-center gap-2 text-paragraph-sm text-muted-foreground">
                   {message.time}
                   <Ticks delivered={message.delivered} />
                 </span>
               </div>
-              <span className="flex size-7 items-center justify-center rounded-full bg-avatar-indigo-bg text-label-xs text-brand">
-                JS
-              </span>
+              <MobileAvatar size="xs" tone="agent" initials="JS" />
             </div>
             {thread.event?.afterId === message.id ? (
-              <span className="flex items-center gap-2 self-center rounded-[4px] border border-line px-2 py-1 text-paragraph-md text-muted-foreground">
-                <IconUser size={16} />
+              <span className="flex items-center gap-2 self-center rounded-sm border border-line px-2 py-1 text-paragraph-sm text-muted-foreground">
+                <MobileIcon name="user" size={16} className="text-foreground" />
                 {thread.event.text}
               </span>
             ) : null}
@@ -1463,48 +1322,23 @@ function ThreadView({
       </div>
 
       {/* Writing and every composer tool are one capability, locked for both. */}
-      <div className="flex shrink-0 flex-col gap-2 border-t border-line px-4 pt-3 pb-2">
-        <span className="flex items-center gap-2 text-paragraph-md text-muted-foreground">
-          via <img src={usFlag} alt="" className="size-4 rounded-full object-cover" />
+      <div className="flex shrink-0 flex-col gap-2 border-t border-line bg-white px-4 pt-3 pb-10">
+        <span className="flex items-center gap-2 text-paragraph-sm text-muted-foreground">
+          via <img src={usFlag} alt="" className="size-5 rounded-full object-cover" />
           <span className="text-foreground">{MOBILE_INBOX.name}</span>
         </span>
         <Gate lock={locks.composer} triggerClassName="flex w-full">
-          <div tabIndex={0} aria-label="Message" className="w-full py-2 text-paragraph-lg text-disabled-fg outline-none focus-visible:ring-2 focus-visible:ring-brand/24">
+          <div tabIndex={0} aria-label="Message" className="w-full text-paragraph-lg text-disabled-fg outline-none focus-visible:ring-2 focus-visible:ring-brand/24">
             Type a message
           </div>
         </Gate>
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1">
-            <Gate lock={locks.composer}>
-              <button type="button" aria-label="Attach" className={cn(COMPOSER_TOOL, "bg-secondary-bg")}>
-                <IconPlus size={20} />
-              </button>
-            </Gate>
-            <Gate lock={locks.composer}>
-              <button type="button" aria-label="Saved templates" className={COMPOSER_TOOL}>
-                <IconBookmark size={20} />
-              </button>
-            </Gate>
-            <Gate lock={locks.composer}>
-              <button type="button" aria-label="Voice note" className={COMPOSER_TOOL}>
-                <IconMicrophone size={20} className="size-5" />
-              </button>
-            </Gate>
-            <Gate lock={locks.composer}>
-              <button type="button" aria-label="AI assist" className={cn(COMPOSER_TOOL, "text-ai-gradient-from")}>
-                <IconSparkles size={20} />
-              </button>
-            </Gate>
+          <div className="flex items-center">
+            {tool("plus", "More tools")}
+            {tool("paperclip", "Attach")}
+            {tool("microphone", "Voice note")}
           </div>
-          <Gate lock={locks.composer}>
-            <button
-              type="button"
-              aria-label="Send"
-              className="flex size-11 items-center justify-center rounded-full bg-brand text-white outline-none focus-visible:ring-2 focus-visible:ring-brand/24 data-[locked=true]:bg-disabled-bg data-[locked=true]:text-disabled-fg"
-            >
-              <IconSend size={20} className="size-5" />
-            </button>
-          </Gate>
+          {tool("send", "Send")}
         </div>
       </div>
       {/* Gated on the lock as well as the tap: switching to View-only with the
@@ -1531,116 +1365,16 @@ function SmsScreen({ locks }: { locks: MobileAppLocks }) {
 
 /* ── Shell ──────────────────────────────────────────────────────────────── */
 
-/** iOS status bar. Decorative, so the phone reads as a phone. */
-function StatusBar() {
-  return (
-    <div aria-hidden className="flex h-11 shrink-0 items-center justify-between px-8 text-label-lg text-foreground">
-      <span className="font-semibold">16:43</span>
-      <span className="flex items-center gap-1.5">
-        <svg viewBox="0 0 18 12" className="h-3 w-[18px] fill-current">
-          <rect x="0" y="8" width="3" height="4" rx="1" />
-          <rect x="5" y="5.5" width="3" height="6.5" rx="1" />
-          <rect x="10" y="3" width="3" height="9" rx="1" />
-          <rect x="15" y="0" width="3" height="12" rx="1" />
-        </svg>
-        <svg viewBox="0 0 16 12" className="h-3 w-4 fill-current">
-          <path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.3-1.4A10.3 10.3 0 0 0 8 .3 10.3 10.3 0 0 0 .7 3.2L2 4.6a8.4 8.4 0 0 1 6-2.4Zm0 3.7c1.3 0 2.5.5 3.4 1.3l1.3-1.4A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.7 1.8l1.3 1.4C5.5 6.4 6.7 5.9 8 5.9Zm0 3.6c.5 0 .9.2 1.2.5L8 11.6 6.8 10c.3-.3.7-.5 1.2-.5Z" />
-        </svg>
-        <svg viewBox="0 0 27 13" className="h-3 w-[27px]">
-          <rect x="0.5" y="0.5" width="23" height="12" rx="3.5" className="fill-none stroke-current opacity-40" />
-          <rect x="2" y="2" width="14" height="9" rx="2" className="fill-current" />
-          <rect x="25" y="4.5" width="1.5" height="4" rx="0.75" className="fill-current opacity-40" />
-        </svg>
-      </span>
-    </div>
-  );
-}
-
-/** Production's dialer glyph: a 3×3 grid of outline dots. */
-function DialerGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.6">
-      {[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.1" />))}
-    </svg>
-  );
-}
-
-/** Production's SMS glyph: one round speech bubble with an ellipsis. */
-function SmsGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 3.5c4.97 0 9 3.36 9 7.5s-4.03 7.5-9 7.5c-1.1 0-2.15-.16-3.12-.46L4 20l1.3-3.7C3.85 14.95 3 13.07 3 11c0-4.14 4.03-7.5 9-7.5Z" />
-      <path d="M8.2 11h.01M12 11h.01M15.8 11h.01" strokeWidth="2.2" />
-    </svg>
-  );
-}
-
 /**
- * "You" has nothing the license changes, so it is drawn but doesn't open
- * (`id: null`).
+ * "You" has nothing the license changes, so it is drawn but doesn't open.
  */
-const NAV_ITEMS: { id: MobileTab | null; label: string; icon: React.ReactNode; badge?: string }[] = [
-  { id: "contacts", label: "Contacts", icon: <IconContacts size={24} /> },
-  { id: "recents", label: "Recents", icon: <IconClock size={24} /> },
-  { id: "dialer", label: "Dialer", icon: <DialerGlyph /> },
-  { id: "sms", label: "SMS", icon: <SmsGlyph />, badge: "901" },
-  { id: null, label: "You", icon: <IconUser size={24} className="size-6" /> },
+const NAV_ITEMS: MobileNavItem[] = [
+  { id: "contacts", label: "Contacts", icon: "contacts" },
+  { id: "recents", label: "Recents", icon: "clock" },
+  { id: "dialer", label: "Dialer", icon: "dialpad" },
+  { id: "sms", label: "SMS", icon: "message-circle", badge: "99+" },
+  { id: "you", label: "You", icon: "user", inert: true },
 ];
-
-function TabBar({ tab, onTabChange }: { tab: MobileTab; onTabChange: (tab: MobileTab) => void }) {
-  return (
-    // Five equal columns, so the selected pill is the same width wherever it
-    // lands and the labels don't drift with their own length.
-    <nav
-      aria-label="Mobile app"
-      className="absolute inset-x-3 bottom-4 z-10 grid grid-cols-5 rounded-full border border-line bg-white p-1.5 shadow-300"
-    >
-      {NAV_ITEMS.map((item) => {
-        const id = item.id;
-        const content = (
-          <>
-            <span className="relative flex size-6 items-center justify-center">
-              {item.icon}
-              {item.badge ? (
-                <span className="absolute -top-2 left-3.5 rounded-full border-2 border-white bg-error px-1 text-label-xs text-white">
-                  {item.badge}
-                </span>
-              ) : null}
-            </span>
-            <span className="text-label-sm">{item.label}</span>
-          </>
-        );
-        // 52px tall in a ~65px column: the selected tab reaches 6px past its
-        // column on each side, so it reads as production's wide capsule
-        // (~77×51) rather than a near-circle.
-        const cell = "flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full";
-        if (!id) {
-          return (
-            <div key={item.label} aria-hidden className={cn(cell, "cursor-default text-foreground")}>
-              {content}
-            </div>
-          );
-        }
-        const active = tab === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-current={active ? "page" : undefined}
-            onClick={() => onTabChange(id)}
-            className={cn(
-              cell,
-              "outline-none transition-colors duration-base focus-visible:ring-2 focus-visible:ring-brand/24",
-              active ? "-mx-1.5 bg-tag-grey-bg text-brand" : "text-foreground"
-            )}
-          >
-            {content}
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
 
 /** A reload returns to the launcher; there is no window chrome to close. */
 export function MobileAppPrototype({ license }: { license: License }) {
@@ -1668,12 +1402,15 @@ export function MobileAppPrototype({ license }: { license: License }) {
   return (
     // Bottom room for the license switch, which starts bottom-centre here.
     <div className="flex h-screen items-center justify-center overflow-hidden bg-secondary-bg px-6 pt-6 pb-16">
-      <div className="relative flex h-[812px] max-h-full w-[375px] shrink-0 flex-col overflow-hidden rounded-[44px] border-[6px] border-foreground bg-white shadow-600">
-        <StatusBar />
+      {/* 387×824 with the bezel, so the screen inside it is Figma's 375×812. */}
+      <div
+        data-figma-ds="mobile"
+        className="relative flex h-[824px] max-h-full w-[387px] shrink-0 flex-col overflow-hidden rounded-[50px] border-[6px] border-foreground bg-white shadow-600"
+      >
+        <MobileStatusBar />
         <LockToastContext.Provider value={showLock}>
           <FullScreenContext.Provider value={setFullScreen}>
-            {/* Room under every screen for the floating tab bar. */}
-            <div className={cn("flex min-h-0 flex-1 flex-col", !fullScreen && "pb-24")}>
+            <div className="flex min-h-0 flex-1 flex-col">
               {tab === "recents" && <RecentsScreen locks={locks} />}
               {tab === "contacts" && <ContactsScreen locks={locks} />}
               {tab === "dialer" && <DialerScreen locks={locks} />}
@@ -1681,21 +1418,21 @@ export function MobileAppPrototype({ license }: { license: License }) {
             </div>
           </FullScreenContext.Provider>
         </LockToastContext.Provider>
-        {fullScreen ? null : <TabBar tab={tab} onTabChange={setTab} />}
-        {/* Pinned under the status bar, edge to edge with the screen's
-            margins, as the Mobile Design System's toasts sit. */}
+        {fullScreen ? null : (
+          <MobileBottomNav items={NAV_ITEMS} value={tab} onChange={(id) => setTab(id as MobileTab)} />
+        )}
+        <MobileHomeIndicator />
         {lockToast ? (
-          <Toast
+          <MobileToast
             key={lockToast.key}
             open={lockToast.open}
-            variant="error"
+            onClose={closeLockToast}
             // On a Canvas board the toast is the state being shown, so it stays.
-            onClose={IS_EMBEDDED ? () => {} : closeLockToast}
+            persistent={IS_EMBEDDED}
             title={lockToast.lock.reason ?? LICENSE_LOCK_REASON}
-            className="absolute top-12 right-3 left-3 w-auto max-w-none"
           >
             {lockToast.lock.hint === undefined ? LICENSE_LOCK_HINT : lockToast.lock.hint}
-          </Toast>
+          </MobileToast>
         ) : null}
       </div>
     </div>

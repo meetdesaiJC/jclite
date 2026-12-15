@@ -20,10 +20,10 @@ export type MobileRecent = {
 };
 
 export const MOBILE_RECENTS: MobileRecent[] = [
-  { id: "r1", number: "17126257333", subline: "17126257333", day: "Today", time: "02:05 PM", duration: "20s", line: "12089658288" },
-  { id: "r2", number: "13186129980", subline: "13186129980", day: "Today", time: "02:03 PM", duration: "1m 10s", line: "12089658288" },
-  { id: "r3", number: "19097862014", subline: "19097862014", day: "Yesterday", time: "06:41 PM", missed: true, line: "12089658288" },
-  { id: "r4", number: "12084666567", subline: "12084666567", day: "Yesterday", time: "11:12 AM", missed: true, voicemail: true, duration: "32s", line: "12089658288" },
+  { id: "r1", number: "17126257333", subline: "17126257333", day: "Today", time: "02:05 PM", duration: "20s", line: "16073256200" },
+  { id: "r2", number: "13186129980", subline: "13186129980", day: "Today", time: "02:03 PM", duration: "1m 10s", line: "16073256200" },
+  { id: "r3", number: "19097862014", subline: "19097862014", day: "Yesterday", time: "06:41 PM", missed: true, line: "16073256200" },
+  { id: "r4", number: "12084666567", subline: "12084666567", day: "Yesterday", time: "11:12 AM", missed: true, voicemail: true, duration: "32s", line: "16073256200" },
 ];
 
 export type MobileContact = {
@@ -38,7 +38,7 @@ export type MobileContact = {
 
 export const MOBILE_CONTACTS: MobileContact[] = [
   { id: "c1", name: "test123 test123", number: "919113475888", initials: "TT", company: "jhjdfhj", blacklisted: true },
-  { id: "c2", name: "+19097862014", number: "19097862014", initials: "+" },
+  { id: "c2", name: "+19097862014", number: "19097862014", initials: "#" },
   { id: "c3", name: "Evans Bediako", number: "233267883069", initials: "EB" },
   { id: "c4", name: "New Contact1", number: "9953238282", initials: "NC" },
   { id: "c5", name: "Anchal Siwag", number: "917060795865", initials: "AS", company: "Trackier", email: "anchal@trackier.com" },
@@ -60,7 +60,7 @@ export type MobileThread = {
   number: string;
   preview: string;
   date: string;
-  /** Double tick = delivered, single = sent. */
+  /** Dark ticks = delivered, grey = sent. */
   delivered: boolean;
   tags: { label: string; tone: MobileTagTone }[];
   /** Tags past the first three collapse into "+N", as in production. */
